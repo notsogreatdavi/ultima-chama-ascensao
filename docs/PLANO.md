@@ -1,0 +1,149 @@
+# Plano: Última Chama: Ascensão
+
+Shoot 'em up vertical para a 3VA de Jogos Digitais (Atividade Complementar: mini-game shoot 'em up inspirado no 1942). Plano fechado em 2026-12-05. Este arquivo é a checklist viva: marcar `[x]` ao concluir cada item.
+
+## Contexto
+
+- Entrega: apresentação presencial ao professor, repositório GitHub com o projeto Unity e jogo WebGL público.
+- Base: [Última Chama](https://github.com/notsogreatdavi/ultima-chama) ([jogar](https://notsogreatdavi.github.io/ultima-chama/)), survival top-down em arena feito para o DIU3 (nota 400/400). Este projeto começou como cópia dos arquivos versionados do commit `7d29d3d` daquele repositório, com histórico novo.
+- Prazo: mais de 7 dias a partir de 2026-12-05. Escopo completo, com chefe e sons.
+
+## Experiência
+
+> Quero que o jogador sinta a tensão de subir rumo à luz enquanto a escuridão desce sobre ele, decidindo quando gastar a própria chama para sobreviver.
+
+Pavio, a última chaminha acesa, sobe pela chaminé do Castelo Apagado para reacender o farol no topo. A câmera sobe sozinha. Os Breus descem em formações, e alguns atiram. A luz ao redor de Pavio é a vida dele.
+
+## Decisões fechadas
+
+| Tema | Decisão |
+|---|---|
+| Gênero | Shmup vertical com rolagem automática, estilo 1942 |
+| Tela | 240x320 em retrato, 16 px por unidade (15x20 tiles). No WebGL, escala 3x = canvas 720x960 |
+| Fase | Única e com fim: farol a cerca de 1.000 m, chefe no topo, vitória acende o farol |
+| Vida | 5 chamas. Golpe: Pavio apaga (morre), reacende na base da tela com invulnerabilidade e perde 1 chama. 0 chamas = game over |
+| Ação especial | Labareda = bomba: limpa inimigos e projéteis da tela, custa 1 chama (não pode usar com 1 chama) |
+| Repositório | `ultima-chama-ascensao`, histórico novo, GitHub Pages pela branch `gh-pages` |
+
+## Controles (alvo)
+
+| Tecla | Ação |
+|---|---|
+| WASD / setas | Mover |
+| Espaço / mouse esquerdo (segurar) | Faísca, tiro para cima |
+| Shift / mouse direito | Sopro, dash com invulnerabilidade |
+| Q / E | Labareda |
+| ESC / P | Pausar |
+| Enter | Jogar / reiniciar |
+
+## Mapa da rubrica (1000 pontos)
+
+| Pontos | Critério | Implementação planejada |
+|---|---|---|
+| 150 | Animações do personagem e do inimigo | Pavio: parado, correr, tiro, Sopro, dano, apagar e expressões. Breus: flutuar, dano, dissolver. Atirador: atirar. Chefe |
+| 100 | Morte e reinício do personagem | Apagar e reacender na base. 0 chamas leva ao game over e ao reinício (`Bootstrap.Rebuild`) |
+| 100 | Morte e respawn do inimigo | Faísca e Labareda dissolvem os Breus. `FormationSpawner` reaproveita instâncias (`ObjectPool`) em novas formações |
+| 100 | Brinquedo vira jogo | Altitude como progresso, recorde, dificuldade por altitude |
+| 50 | Menu de entrada, pausa e game over | `GameManager` + `UiKit`: menu, pausa, game over e vitória |
+| 50 | Câmera especial OU IA do inimigo | Os dois. `ScrollCamera` (rolagem automática e tremor). IA: Caçadora prevê a posição e mergulha, Atirador mira com previsão, desvio de paredes |
+| 150 | Ação especial com vantagem e punição | Labareda: limpa a tela, custa 1 chama e a luz encolhe |
+| 100 | Sistema de recompensas | Lumen (pontos que somem), Calor (multiplicador que zera ao apanhar ou quando um Breu escapa por baixo), Vela (+1 chama), Brasa (tiro triplo temporário), bônus por formação inteira, recorde de pontos e de altitude |
+| 200 | Criatividade da experiência | Escuridão, olhos brilhando descendo, luz que encolhe com a vida, farol como objetivo, chefe, sons |
+
+Regras extras do enunciado: personagem com 3 ou mais ações (mover, Faísca, Sopro, Labareda); inimigos aparecem aos poucos e a dificuldade cresce; uma fase; Tilemap no cenário.
+
+## Fases
+
+### Fase 1: base e protótipo jogável (cerca de 2,5 h)
+
+- [x] Pasta `14.08_ultima-chama-ascensao` com os arquivos versionados da base e `git init`
+- [x] `productName` = "Ultima Chama Ascensao" (`ProjectSettings.asset` e `BuildScript.cs`)
+- [x] `.gitignore` ampliado
+- [ ] Commit inicial: `chore(project): import base from ultima-chama`
+- [ ] Abrir no Unity 6000.6.3f1 e compilar sem erros
+- [ ] Resolução: `Bootstrap.SetupPixelPerfect` em 240x320; `defaultScreenWidthWeb`/`defaultScreenHeightWeb` = 720x960 em `ProjectSettings.asset`
+- [ ] Chave nova de recorde (`GameManager.BestKey`, hoje `UltimaChama.Best`)
+- [ ] `ScrollCamera` substitui `CameraFollow`: sobe em `LateUpdate`, velocidade cresce com a altitude, mantém o tremor, não segue o player
+- [ ] Player: soma a velocidade do scroll no `FixedUpdate` e só depois prende aos limites da câmera; Faísca sempre para cima (tirar a mira do mouse); Sopro na direção do movimento
+- [ ] 1 inimigo descendo e `EnemyProjectile`; inimigos e projéteis que saem por baixo da tela somem
+- [ ] Testar a escuridão (`Darkness.cs`) com inimigos vindo do topo: raio maior para cima ou aviso na borda superior
+
+Critério: dá para jogar 1 minuto subindo, atirando e levando tiro.
+
+### Fase 2: cenário e inimigos (cerca de 3 h)
+
+- [ ] `TowerBuilder` substitui `ArenaBuilder`: um Tilemap só, com `TilemapCollider2D` usado por `CompositeCollider2D`. Linhas geradas à frente da câmera e apagadas atrás com `SetTile(null)`. Nunca destruir e recriar colliders
+- [ ] Paredes laterais de 2 tiles; estreitamentos deixam no mínimo 6 tiles livres (Pavio tem 2 de largura)
+- [ ] Breu comum: desce em senoide, em formação
+- [ ] Caçadora: para, prevê a posição de Pavio e mergulha
+- [ ] Atirador (novo): para perto do topo e atira mirando com previsão
+- [ ] Brutamontes: tanque lento
+- [ ] `FormationSpawner` substitui `WaveSpawner`: `ObjectPool`, dificuldade por altitude (velocidade do scroll, tamanho da formação, cadência de tiro, mistura de tipos)
+
+Critério: aos 600 m o jogo está claramente mais difícil que aos 100 m.
+
+### Fase 3: morte, recompensas e primeiro WebGL (cerca de 2 h)
+
+- [ ] Golpe: animação de apagar, limpar projéteis inimigos, reacender na base com invulnerabilidade piscando
+- [ ] Labareda como bomba de tela inteira
+- [ ] Brasa; Breu que escapa zera o Calor; bônus por formação inteira
+- [ ] HUD com altitude e chamas; recorde de altitude
+- [ ] Fim da fase no farol, com tela de vitória
+- [ ] Criar o repositório no GitHub, build WebGL, publicar na `gh-pages`
+- [ ] Testar tremido (jitter) da câmera na build WebGL, não no editor
+
+Critério: link público jogável.
+
+### Fase 4: arte (cerca de 2 h)
+
+- [ ] `tools/sprites`: tiles da torre (parede, fundo, estreitamento)
+- [ ] Atirador: flutuar, atirar, dano, dissolver e olhos
+- [ ] Projétil inimigo, Brasa, farol
+- [ ] Pavio voando, se as animações atuais não servirem
+- [ ] Regerar com `python3 tools/sprites/build_sprites.py --unity Assets/Resources/Sprites`
+
+### Fase 5: extras e entrega (cerca de 4 h)
+
+- [ ] Chefe Guardião do Farol: padrões de tiro e barra de vida
+- [ ] Sons: WAV gerados por script Python em `tools/`, carregados de `Resources`; áudio liberado no clique de "Jogar"
+- [ ] Balanceamento: de 3 a 5 minutos até o farol
+- [ ] README com mapa da rubrica, controles e link do jogo
+- [ ] Roteiro da apresentação presencial
+
+## Ordem de corte se o tempo apertar
+
+1. Sons: só 3 efeitos, sem música.
+2. Chefe vira um Brutamontes gigante.
+3. Brasa (o Lumen já cobre a recompensa).
+4. Estreitamentos: paredes retas.
+
+Nunca cortar: tiro inimigo, Labareda com custo e respawn do player.
+
+## Riscos técnicos
+
+- Escuridão: o inimigo nasce no escuro. Testar na fase 1.
+- Jitter: `PixelPerfectCamera` com câmera em movimento contínuo. Validar na build WebGL, gravando 30 s.
+- Física: câmera em `LateUpdate`; player em `FixedUpdate`, com a velocidade do scroll somada antes de prender aos limites.
+- `GameManager.HitStop` usa `timeScale` 0.05. O scroll e os padrões de tiro devem usar o tempo escalado para respeitar o hitstop e a pausa.
+- Áudio no WebGL fica bloqueado até a primeira interação do usuário.
+- A invulnerabilidade do Sopro numa tela estreita pode virar exploit. Conferir no balanceamento.
+- A luz 2D do URP falha no WebGL: manter `Bootstrap.UseLights = false` (escuridão por `Darkness.cs`).
+
+## Verificação
+
+- Console do Unity sem erros.
+- Roteiro de teste: menu → jogar → subir → destruir formação → Lumen e Calor → apanhar (apaga, reacende, Calor zera) → Labareda (limpa a tela, -1 chama) → pausa → game over → reiniciar. Depois: chegar ao farol → vitória.
+- Build WebGL abre pelo link do GitHub Pages.
+
+## Commits previstos (Conventional Commits)
+
+- `chore(project): import base from ultima-chama`
+- `feat(camera): add vertical auto scroll camera`
+- `feat(player): clamp to screen and shoot upwards`
+- `feat(enemy): add enemy projectiles and shooter breu`
+- `feat(arena): build scrolling tower tilemap`
+- `feat(spawn): add formation spawner with object pool`
+- `feat(rewards): add brasa power up and altitude record`
+- `feat(boss): add lighthouse guardian`
+- `feat(audio): add generated sound effects`
+- `docs(readme): add rubric map and play link`
