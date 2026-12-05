@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Tilemaps;
 
 // Base dos Breus. Subclasses definem para onde querem ir (Desired) e sua aparência;
 // a base cuida de desviar de paredes, dano, dissolver ao morrer e drops.
@@ -139,7 +138,7 @@ public abstract class Enemy : MonoBehaviour
         int count = Physics2D.CircleCast(pos, BodyRadius * 0.8f, dir, filter, hits, 1.2f);
         for (int i = 0; i < count; i++)
         {
-            if (hits[i].collider is TilemapCollider2D) return true;
+            if (hits[i].collider.IsWall()) return true;
         }
         return false;
     }

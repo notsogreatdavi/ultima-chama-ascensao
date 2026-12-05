@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Tilemaps;
 
 // Faísca disparada por Pavio. Some ao bater em parede ou Breu.
 public class Projectile : MonoBehaviour
@@ -50,7 +49,7 @@ public class Projectile : MonoBehaviour
             enemy.Hit(1);
             Explode();
         }
-        else if (other is TilemapCollider2D)
+        else if (other.IsWall())
         {
             Explode();
         }
