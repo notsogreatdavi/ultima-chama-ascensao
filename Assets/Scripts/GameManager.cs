@@ -31,7 +31,7 @@ public class GameManager : MonoBehaviour
 
     static readonly (string key, string label)[] Keys =
     {
-        ("WASD", "andar"), ("MOUSE", "Faísca"), ("SHIFT", "Sopro"), ("Q", "Labareda"), ("ESC", "pausa"),
+        ("WASD", "mover"), ("ESPAÇO", "Faísca"), ("SHIFT", "Sopro"), ("Q", "Labareda"), ("ESC", "pausa"),
     };
 
     public void Setup(PlayerController p, WaveSpawner s, bool startInMenu)

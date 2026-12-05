@@ -17,7 +17,13 @@ public class PlayerController : MonoBehaviour
 
     // Centro do corpo da chama em relação ao pivô do sprite.
     public static readonly Vector3 BodyOffset = new Vector3(0f, -0.3f, 0f);
+    public const float HitRadius = 0.4f;
     public const int SortingOrder = 1100;
+
+    // Margens da vista para o pivô (o sprite tem 2x2 unidades; o corpo fica abaixo do pivô).
+    const float MarginX = 0.6f;
+    const float MarginBottom = 0.8f;
+    const float MarginTop = 1.2f;
 
     public int Hp { get; private set; } = MaxHp;
     public bool Alive => Hp > 0;
@@ -29,7 +35,6 @@ public class PlayerController : MonoBehaviour
     Rigidbody2D rb;
     SpriteRenderer sr;
     SpriteAnimator anim;
-    Camera cam;
 
     Vector2 moveInput;
     Vector2 dashDir;
@@ -55,8 +60,10 @@ public class PlayerController : MonoBehaviour
         rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
         var col = go.AddComponent<CircleCollider2D>();
-        col.radius = 0.4f;
+        col.radius = HitRadius;
         col.offset = BodyOffset;
+        // Sem atrito: encostado na parede, Pavio continua subindo junto com a rolagem.
+        col.sharedMaterial = new PhysicsMaterial2D("Pavio") { friction = 0f, bounciness = 0f };
         return go.AddComponent<PlayerController>();
     }
 
@@ -65,7 +72,6 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         sr = GetComponent<SpriteRenderer>();
         anim = GetComponent<SpriteAnimator>();
-        cam = Camera.main;
         anim.Play("pavio/idle_normal");
     }
 
@@ -96,24 +102,22 @@ public class PlayerController : MonoBehaviour
 
         moveInput = playing ? Inp.Move() : Vector2.zero;
 
-        Vector2 aim = (Vector2)(Inp.MouseWorld(cam) - Body);
-        if (aim.sqrMagnitude < 0.01f) aim = facing;
-        aim.Normalize();
-
         if (playing)
         {
+            // Faísca sempre para cima, como num shmup vertical.
             if (Inp.Fire() && fireTimer <= 0f)
             {
                 fireTimer = fireRate;
                 shootAnim = 0.12f;
                 angryFace = 0.25f;
                 squash = 0.18f;
-                Projectile.Spawn(Body + (Vector3)(aim * 0.5f), aim);
+                Projectile.Spawn(Body + Vector3.up * 0.5f, Vector2.up);
             }
 
+            // Sopro na direção do movimento; parado, sopra para cima.
             if (Inp.Dash() && dashCdTimer <= 0f)
             {
-                dashDir = moveInput.sqrMagnitude > 0.01f ? moveInput.normalized : aim;
+                dashDir = moveInput.sqrMagnitude > 0.01f ? moveInput.normalized : Vector2.up;
                 dashTimer = dashTime;
                 dashCdTimer = dashCooldown;
                 angryFace = 0.25f;
@@ -124,7 +128,6 @@ public class PlayerController : MonoBehaviour
         }
 
         if (moveInput.sqrMagnitude > 0.01f) facing = moveInput;
-        else if (dashTimer <= 0f) facing = aim;
         if (dashTimer > 0f) facing = dashDir;
 
         UpdateVisual();
@@ -170,7 +173,20 @@ public class PlayerController : MonoBehaviour
             rb.SetVelocity(Vector2.zero);
             return;
         }
-        rb.SetVelocity(dashTimer > 0f ? dashDir * dashSpeed : moveInput * speed);
+
+        Vector2 v = dashTimer > 0f ? dashDir * dashSpeed : moveInput * speed;
+
+        // Acompanha a rolagem e só depois prende à vista. A câmera roda antes no passo fixo
+        // (DefaultExecutionOrder), então os limites já são os do fim deste passo.
+        var cam = ScrollCamera.Instance;
+        if (cam != null)
+        {
+            v.y += cam.Speed;
+            float dt = Time.fixedDeltaTime;
+            Vector2 next = cam.Clamp(rb.position + v * dt, MarginX, MarginBottom, MarginTop);
+            v = (next - rb.position) / dt;
+        }
+        rb.SetVelocity(v);
     }
 
     // Labareda: elimina os Breus no raio, mas consome 1 chama (e a luz diminui).

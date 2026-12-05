@@ -76,17 +76,4 @@ public static class Inp
         return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
 #endif
     }
-
-    public static Vector3 MouseWorld(Camera cam)
-    {
-        Vector2 screen;
-#if ENABLE_INPUT_SYSTEM
-        screen = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
-#else
-        screen = Input.mousePosition;
-#endif
-        Vector3 w = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -cam.transform.position.z));
-        w.z = 0f;
-        return w;
-    }
 }
