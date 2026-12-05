@@ -32,7 +32,8 @@ public static class UiKit
     {
         if (Screen.height == builtHeight && Panel != null) return;
         builtHeight = Screen.height;
-        U = Mathf.Max(1, Screen.height / 240);
+        // 1 pixel da UI = 1 pixel do jogo (tela nativa de 320 de altura).
+        U = Mathf.Max(1, Screen.height / Bootstrap.ScreenH);
 
         foreach (var t in scaled) Object.Destroy(t);
         scaled.Clear();

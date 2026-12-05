@@ -81,14 +81,17 @@ public static class Bootstrap
         gm.Setup(player, spawner, startInMenu);
     }
 
-    // Tela nativa 320x180 com 16 px por unidade, ampliada em múltiplos inteiros.
+    // Tela nativa 240x320 em retrato (15x20 unidades), 16 px por unidade, ampliada em múltiplos inteiros.
+    public const int ScreenW = 240;
+    public const int ScreenH = 320;
+
     static void SetupPixelPerfect(Camera cam)
     {
         var ppc = cam.GetComponent<PixelPerfectCamera>();
         if (ppc == null) ppc = cam.gameObject.AddComponent<PixelPerfectCamera>();
         ppc.assetsPPU = 16;
-        ppc.refResolutionX = 320;
-        ppc.refResolutionY = 180;
+        ppc.refResolutionX = ScreenW;
+        ppc.refResolutionY = ScreenH;
         ppc.gridSnapping = PixelPerfectCamera.GridSnapping.UpscaleRenderTexture;
         ppc.cropFrame = PixelPerfectCamera.CropFrame.None;
     }

@@ -186,8 +186,8 @@ public class GameManager : MonoBehaviour
         for (int i = 0; i < PlayerController.MaxHp; i++)
             UiKit.Icon(life.x + (7 + i * 14) * u, life.y + 7 * u, i < player.Hp ? UiKit.FlameFull : UiKit.FlameEmpty);
 
-        // Calor: barra de 10 segmentos que enche até x4.
-        var heat = new Rect(4 * u, 32 * u, 150 * u, 24 * u);
+        // Calor: barra de 10 segmentos que enche até x4 (abaixo dos pontos, que ocupam o canto direito).
+        var heat = new Rect(4 * u, 40 * u, 150 * u, 24 * u);
         UiKit.Box(heat, UiKit.Panel);
         UiKit.Label(new Rect(heat.x + 7 * u, heat.y + 6 * u, 36 * u, 12 * u), "CALOR", UiKit.Text(8, UiKit.Orange, TextAnchor.MiddleLeft, true));
         int filled = Mathf.Min(10, Combo * 10 / HeatFull);
@@ -211,7 +211,7 @@ public class GameManager : MonoBehaviour
         {
             var style = UiKit.Text(12, UiKit.Gold, TextAnchor.MiddleCenter, true, true);
             Vector2 size = style.CalcSize(new GUIContent(banner));
-            var r = new Rect((w - size.x) / 2f - 12 * u, 48 * u, size.x + 24 * u, size.y + 16 * u);
+            var r = new Rect((w - size.x) / 2f - 12 * u, 72 * u, size.x + 24 * u, size.y + 16 * u);
             var old = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(bannerTimer * 2f));
             UiKit.Box(r, UiKit.PanelHot);
@@ -242,11 +242,11 @@ public class GameManager : MonoBehaviour
     void DrawMenu(float w, float h)
     {
         int u = UiKit.U;
-        UiKit.Fill(new Rect(0, 0, 150 * u, h), new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.6f));
+        UiKit.Fill(new Rect(0, 0, w, h), new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.6f));
 
         UiKit.Shadowed(new Rect(16 * u, 20 * u, 200 * u, 14 * u), "ÚLTIMA", UiKit.Text(12, UiKit.Cream, TextAnchor.UpperLeft, true), UiKit.Ink);
         UiKit.Shadowed(new Rect(16 * u, 32 * u, 200 * u, 30 * u), "CHAMA", UiKit.Text(28, UiKit.Orange, TextAnchor.UpperLeft, true, true), UiKit.Ember, 2);
-        UiKit.Label(new Rect(16 * u, 68 * u, 128 * u, 30 * u), "Mantenha Pavio aceso. Quanto mais você arrisca, mais forte a chama brilha.", UiKit.Text(8, UiKit.Muted));
+        UiKit.Label(new Rect(16 * u, 68 * u, 200 * u, 30 * u), "Suba a chaminé e reacenda o farol. Quanto mais você arrisca, mais forte a chama brilha.", UiKit.Text(8, UiKit.Muted));
 
         if (GUI.Button(new Rect(16 * u, 102 * u, 96 * u, 24 * u), "JOGAR", UiKit.Button)) StartGame();
 
@@ -255,17 +255,18 @@ public class GameManager : MonoBehaviour
         UiKit.Label(new Rect(rec.x + 7 * u, rec.y, 40 * u, rec.height), "RECORDE", UiKit.Text(6, UiKit.Gray, TextAnchor.MiddleLeft, true));
         UiKit.Label(new Rect(rec.x + 7 * u, rec.y, rec.width - 14 * u, rec.height), best.ToString(), UiKit.Text(10, UiKit.Gold, TextAnchor.MiddleRight, true));
 
-        // Teclas.
+        // Teclas, uma por linha (a tela em retrato não tem largura para todas lado a lado).
         float x = 16 * u;
-        float y = h - 22 * u;
+        float y = h - (Keys.Length * 18 + 6) * u;
+        float kw = 0f;
+        foreach (var k in Keys) kw = Mathf.Max(kw, 18 * u, UiKit.Key.CalcSize(new GUIContent(k.key)).x + 6 * u);
         var labelStyle = UiKit.Text(7, UiKit.Muted, TextAnchor.MiddleLeft, false, false, false);
         foreach (var k in Keys)
         {
-            float kw = Mathf.Max(18 * u, UiKit.Key.CalcSize(new GUIContent(k.key)).x + 6 * u);
             GUI.Box(new Rect(x, y, kw, 16 * u), k.key, UiKit.Key);
             float lw = labelStyle.CalcSize(new GUIContent(k.label)).x;
-            UiKit.Label(new Rect(x + kw + 3 * u, y, lw, 16 * u), k.label, labelStyle);
-            x += kw + lw + 12 * u;
+            UiKit.Label(new Rect(x + kw + 4 * u, y, lw, 16 * u), k.label, labelStyle);
+            y += 18 * u;
         }
     }
 
