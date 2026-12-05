@@ -8,7 +8,7 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
-    const string BestKey = "UltimaChama.Best";
+    const string BestKey = "UltimaChamaAscensao.Best";
     // Combo necessário para encher a barra de Calor (x4).
     const int HeatFull = 15;
 
