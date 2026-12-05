@@ -76,7 +76,6 @@ public static class Bootstrap
 
         var gmGo = NewObject("GameManager");
         var spawner = gmGo.AddComponent<WaveSpawner>();
-        spawner.arena = arena;
         spawner.player = player;
         var gm = gmGo.AddComponent<GameManager>();
         gm.Setup(player, spawner, startInMenu);

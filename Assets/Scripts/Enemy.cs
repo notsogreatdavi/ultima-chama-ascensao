@@ -2,12 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Base dos Breus. Subclasses definem para onde querem ir (Desired) e sua aparência;
-// a base cuida de desviar de paredes, dano, dissolver ao morrer e drops.
+// a base cuida de desviar de paredes, dano, dissolver ao morrer, drops e de sumir
+// quando sai por baixo da tela.
 public abstract class Enemy : MonoBehaviour
 {
     public static readonly List<Enemy> All = new List<Enemy>();
 
     public const int SortingOrder = 1000;
+    // Distância abaixo da borda inferior em que o Breu é dado como escapado.
+    const float EscapeMargin = 1.5f;
 
     public float speed = 2.5f;
     public int hp = 1;
@@ -19,7 +22,7 @@ public abstract class Enemy : MonoBehaviour
     SpriteAnimator eyes;
     SpriteRenderer eyesSr;
     protected float boost = 1f;
-    SpriteRenderer sr;
+    protected SpriteRenderer sr;
     Vector2 knockback;
     float hurtTimer;
     bool dead;
@@ -57,6 +60,9 @@ public abstract class Enemy : MonoBehaviour
         var e = go.AddComponent<T>();
         col.radius = e.BodyRadius;
         col.offset = e.BodyOffset;
+        // Sem empurrão físico entre Breu e Pavio: o contato dá dano por distância (Update).
+        // Evita que um Breu descendo esprema Pavio contra a borda de baixo da tela.
+        if (target != null) Physics2D.IgnoreCollision(col, target.GetComponent<Collider2D>());
         e.player = target;
         e.speed = speed;
         e.hp = hp;
@@ -95,6 +101,9 @@ public abstract class Enemy : MonoBehaviour
     void OnEnable() { All.Add(this); }
     void OnDisable() { All.Remove(this); }
 
+    protected bool Dead => dead;
+    protected static bool Playing => GameManager.Instance != null && GameManager.Instance.State == GameState.Playing;
+
     protected virtual void Update()
     {
         if (dead) return;
@@ -102,23 +111,49 @@ public abstract class Enemy : MonoBehaviour
         if (hurtTimer <= 0f && !Busy) PlayAnim("_float", true, false);
         if (player != null) sr.flipX = player.transform.position.x < transform.position.x;
         eyesSr.flipX = sr.flipX;
+
+        var cam = ScrollCamera.Instance;
+        if (cam != null && Body.y < cam.Bottom - EscapeMargin)
+        {
+            Escape();
+            return;
+        }
+
+        // Contato com Pavio, pelas posições desenhadas (o que se vê é o que acerta).
+        if (player != null && player.Alive && Playing)
+        {
+            float r = BodyRadius * 0.8f + PlayerController.HitRadius * 0.8f;
+            if (((Vector2)(player.Body - Body)).sqrMagnitude < r * r) player.TakeHit();
+        }
     }
 
     void FixedUpdate()
     {
-        var gm = GameManager.Instance;
-        if (dead || player == null || gm == null || gm.State != GameState.Playing || !player.Alive)
+        if (dead || player == null || !Playing || !player.Alive)
         {
             rb.SetVelocity(Vector2.zero);
             return;
         }
 
-        Vector2 pos = rb.position + BodyOffset;
+        rb.SetVelocity(Velocity(rb.position + BodyOffset) + knockback);
+        knockback = Vector2.MoveTowards(knockback, Vector2.zero, 30f * Time.fixedDeltaTime);
+    }
+
+    // Velocidade de cada passo. Padrão: ir até Desired() desviando de paredes.
+    // Subclasses podem trocar (ex.: pairar acompanhando a rolagem da câmera).
+    protected virtual Vector2 Velocity(Vector2 pos)
+    {
         Vector2 dir = Desired() - pos;
         if (dir.sqrMagnitude > 0.0001f) dir = Steer(pos, dir.normalized);
+        return dir * speed * boost;
+    }
 
-        rb.SetVelocity(dir * speed * boost + knockback);
-        knockback = Vector2.MoveTowards(knockback, Vector2.zero, 30f * Time.fixedDeltaTime);
+    // Saiu por baixo da tela sem morrer: some sem recompensa.
+    void Escape()
+    {
+        dead = true;
+        All.Remove(this);
+        Destroy(gameObject);
     }
 
     // Desvio de obstáculos: testa ângulos ao redor da direção desejada até achar caminho livre.

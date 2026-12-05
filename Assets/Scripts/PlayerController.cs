@@ -229,15 +229,11 @@ public class PlayerController : MonoBehaviour
         happyFace = 0.6f;
     }
 
-    void OnCollisionStay2D(Collision2D c)
+    // Golpe de Breu (contato) ou de projétil. Devolve false se Pavio estava invulnerável.
+    public bool TakeHit()
     {
-        if (c.collider.GetComponent<Enemy>() != null) TakeHit();
-    }
-
-    void TakeHit()
-    {
-        if (!Alive || invulnTimer > 0f || dashTimer > 0f) return;
-        if (GameManager.Instance.State != GameState.Playing) return;
+        if (!Alive || invulnTimer > 0f || dashTimer > 0f) return false;
+        if (GameManager.Instance.State != GameState.Playing) return false;
 
         Hp--;
         invulnTimer = invulnTime;
@@ -263,5 +259,6 @@ public class PlayerController : MonoBehaviour
             Fx.Play("itens/fumaca", Body + Vector3.up * 0.5f, 1.5f, false);
             GameManager.Instance.OnPlayerDied();
         }
+        return true;
     }
 }

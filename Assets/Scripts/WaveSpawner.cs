@@ -1,11 +1,11 @@
 using System.Collections;
 using UnityEngine;
 
-// Ondas de Breus com dificuldade crescente: mais Breus, mais rápidos,
-// intervalo menor, mais Caçadoras e Brutamontes. Breus mortos voltam na próxima onda.
+// Ondas de Breus com dificuldade crescente: mais Breus, mais rápidos, intervalo menor
+// e mais Atiradores. Os Breus nascem logo acima da tela e descem pela chaminé.
+// Provisório: o FormationSpawner (formações, pool, dificuldade por altitude) o substitui.
 public class WaveSpawner : MonoBehaviour
 {
-    public ArenaBuilder arena;
     public PlayerController player;
 
     public int Wave { get; private set; }
@@ -26,7 +26,7 @@ public class WaveSpawner : MonoBehaviour
             yield return new WaitForSeconds(1.5f);
 
             int count = 4 + Wave * 2;
-            float interval = Mathf.Max(0.2f, 1.1f - Wave * 0.09f);
+            float interval = Mathf.Max(0.35f, 1.1f - Wave * 0.09f);
             for (int i = 0; i < count; i++)
             {
                 StartCoroutine(SpawnOne());
@@ -43,36 +43,24 @@ public class WaveSpawner : MonoBehaviour
         }
     }
 
-    // Marca o local antes de nascer, para o jogador ter chance de reagir.
+    // Aviso na borda superior antes de nascer: o Breu vem do escuro, e o jogador precisa de tempo para reagir.
     IEnumerator SpawnOne()
     {
         pending++;
-        Vector3 pos = PickSpawnPoint();
-        Fx.Play("itens/surgimento", pos, 1f, true, Bootstrap.GlowOrder);
+        var cam = ScrollCamera.Instance;
+        float x = Random.Range(cam.Left + 2f, cam.Right - 2f);
+        Fx.Play("itens/surgimento", new Vector3(x, cam.Top - 0.6f, 0f), 1f, true, Bootstrap.GlowOrder);
         yield return new WaitForSeconds(SpriteFactory.Duration("itens/surgimento"));
         pending--;
         if (!player.Alive) yield break;
 
-        float speed = Mathf.Min(2.2f + Wave * 0.22f, 6f);
-        float flankerChance = Mathf.Min(0.55f, (Wave - 1) * 0.1f);
-        bool tank = Wave >= 4 && Random.value < 0.15f;
+        var pos = new Vector3(x, cam.Top + 0.8f, 0f);
+        float speed = Mathf.Min(2.2f + Wave * 0.22f, 5f);
+        float shooterChance = Mathf.Min(0.45f, 0.15f + Wave * 0.08f);
 
-        if (tank)
-            Enemy.Create<BruteEnemy>(pos, player, speed * 0.6f, 4);
-        else if (Random.value < flankerChance)
-            Enemy.Create<FlankerEnemy>(pos, player, speed * 1.1f, 1);
+        if (Random.value < shooterChance)
+            Enemy.Create<ShooterEnemy>(pos, player, speed, 2);
         else
             Enemy.Create<ChaserEnemy>(pos, player, speed, 1);
-    }
-
-    Vector3 PickSpawnPoint()
-    {
-        Vector3 best = arena.FreeCells[0];
-        for (int tries = 0; tries < 30; tries++)
-        {
-            best = arena.FreeCells[Random.Range(0, arena.FreeCells.Count)];
-            if (Vector3.Distance(best, player.transform.position) > 7f) break;
-        }
-        return best;
     }
 }

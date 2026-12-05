@@ -1,12 +1,12 @@
 using UnityEngine;
 
-// Breu comum: persegue Pavio diretamente.
+// Breu comum: desce reto pela chaminé. Se não for apagado, escapa por baixo da tela.
 public class ChaserEnemy : Enemy
 {
     protected override string Variant => "comum";
 
     protected override Vector2 Desired()
     {
-        return player.Body;
+        return (Vector2)Body + Vector2.down * 4f;
     }
 }
