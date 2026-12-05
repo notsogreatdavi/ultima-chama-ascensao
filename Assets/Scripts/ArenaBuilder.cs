@@ -3,20 +3,17 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 
 // Cria a fase com Tilemap: piso (sem colisão) e paredes (TilemapCollider2D) com tiles em pixel art.
+// Provisório: um poço reto da largura da tela, só com paredes laterais. O TowerBuilder
+// (linhas geradas à frente da câmera, estreitamentos) o substitui.
 public class ArenaBuilder : MonoBehaviour
 {
-    public const int Width = 34;
-    public const int Height = 22;
+    public const int Width = 15;
+    public const int Height = 300;
 
     public Vector3 PlayerSpawn { get; private set; }
+    // Centro da vista no início: base do poço na borda de baixo da tela.
+    public Vector2 ViewStart => new Vector2(Width / 2f, ScrollCamera.HalfHeight);
     public List<Vector3> FreeCells { get; } = new List<Vector3>();
-
-    // Pilares internos (canto inferior esquerdo de cada bloco 2x2).
-    static readonly Vector2Int[] Pillars =
-    {
-        new Vector2Int(7, 5), new Vector2Int(25, 5), new Vector2Int(7, 15), new Vector2Int(25, 15),
-        new Vector2Int(16, 4), new Vector2Int(16, 16), new Vector2Int(11, 10), new Vector2Int(21, 10),
-    };
 
     public static ArenaBuilder Build()
     {
@@ -33,18 +30,10 @@ public class ArenaBuilder : MonoBehaviour
         var topo = MakeTile(SpriteFactory.Tile("parede_topo"), true);
 
         var solid = new HashSet<Vector2Int>();
-        for (int x = 0; x < Width; x++)
+        for (int y = 0; y < Height; y++)
         {
-            for (int y = 0; y < Height; y++)
-            {
-                if (x == 0 || y == 0 || x == Width - 1 || y == Height - 1) solid.Add(new Vector2Int(x, y));
-            }
-        }
-        foreach (var p in Pillars)
-        {
-            for (int dx = 0; dx < 2; dx++)
-                for (int dy = 0; dy < 2; dy++)
-                    solid.Add(new Vector2Int(p.x + dx, p.y + dy));
+            solid.Add(new Vector2Int(0, y));
+            solid.Add(new Vector2Int(Width - 1, y));
         }
 
         for (int x = 0; x < Width; x++)
@@ -68,7 +57,7 @@ public class ArenaBuilder : MonoBehaviour
             }
         }
 
-        arena.PlayerSpawn = floor.GetCellCenterWorld(new Vector3Int(Width / 2, Height / 2 - 1, 0));
+        arena.PlayerSpawn = floor.GetCellCenterWorld(new Vector3Int(Width / 2, 3, 0));
         arena.Decorate();
         return arena;
     }

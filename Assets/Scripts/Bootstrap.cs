@@ -56,12 +56,13 @@ public static class Bootstrap
         SetupPixelPerfect(cam);
 
         var arena = ArenaBuilder.Build();
-        var player = PlayerController.Create(arena.PlayerSpawn);
 
-        cam.transform.position = new Vector3(player.transform.position.x, player.transform.position.y, -10f);
-        var follow = cam.GetComponent<CameraFollow>();
-        if (follow == null) follow = cam.gameObject.AddComponent<CameraFollow>();
-        follow.target = player;
+        // A câmera fica fora do Root (sobrevive ao Rebuild): reinicia a rolagem a cada mundo novo.
+        var scroll = cam.GetComponent<ScrollCamera>();
+        if (scroll == null) scroll = cam.gameObject.AddComponent<ScrollCamera>();
+        scroll.Begin(arena.ViewStart);
+
+        var player = PlayerController.Create(arena.PlayerSpawn);
 
         if (UseLights)
         {

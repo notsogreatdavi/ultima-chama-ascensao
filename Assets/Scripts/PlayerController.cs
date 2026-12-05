@@ -17,6 +17,7 @@ public class PlayerController : MonoBehaviour
 
     // Centro do corpo da chama em relação ao pivô do sprite.
     public static readonly Vector3 BodyOffset = new Vector3(0f, -0.3f, 0f);
+    public const int SortingOrder = 1100;
 
     public int Hp { get; private set; } = MaxHp;
     public bool Alive => Hp > 0;
@@ -44,7 +45,7 @@ public class PlayerController : MonoBehaviour
 
         var sr = go.AddComponent<SpriteRenderer>();
         SpriteFactory.UseUnlit(sr);
-        go.AddComponent<YSort>().offset = BodyOffset.y;
+        sr.sortingOrder = SortingOrder;
         go.AddComponent<SpriteAnimator>();
 
         var rb = go.AddComponent<Rigidbody2D>();
@@ -196,7 +197,7 @@ public class PlayerController : MonoBehaviour
 
         // O anel do sprite chega a ~2,9 unidades de raio; escala até o raio real.
         Fx.Play("itens/labareda", Body, novaRadius / 2.9f);
-        CameraFollow.Instance?.Shake(0.45f);
+        ScrollCamera.Instance?.Shake(0.45f);
         GameManager.Instance.OnNova(killed);
     }
 
@@ -225,7 +226,7 @@ public class PlayerController : MonoBehaviour
         Hp--;
         invulnTimer = invulnTime;
         hurtFace = 0.3f;
-        CameraFollow.Instance?.Shake(0.35f);
+        ScrollCamera.Instance?.Shake(0.35f);
         Fx.Play("itens/impacto", Body, 2f);
 
         // Empurra os Breus próximos para dar espaço de fuga.

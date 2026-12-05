@@ -23,6 +23,7 @@ public class Projectile : MonoBehaviour
         var rb = go.AddComponent<Rigidbody2D>();
         rb.bodyType = RigidbodyType2D.Kinematic;
         rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         rb.SetVelocity(dir * Speed);
 
         var col = go.AddComponent<CircleCollider2D>();
@@ -35,7 +36,9 @@ public class Projectile : MonoBehaviour
     void Update()
     {
         life += Time.deltaTime;
-        if (life >= Lifetime) Destroy(gameObject);
+        // Some ao passar do topo: não acerta Breus que ainda não apareceram na tela.
+        var cam = ScrollCamera.Instance;
+        if (life >= Lifetime || (cam != null && !cam.InView(transform.position, 0.5f))) Destroy(gameObject);
     }
 
     void OnTriggerEnter2D(Collider2D other)

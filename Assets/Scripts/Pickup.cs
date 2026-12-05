@@ -20,7 +20,8 @@ public class Pickup : MonoBehaviour
 
         var sr = go.AddComponent<SpriteRenderer>();
         SpriteFactory.UseUnlit(sr);
-        go.AddComponent<YSort>().baseOrder = Bootstrap.GlowOrder + 1000;
+        // Acima da escuridão e dos efeitos: o item brilha no escuro.
+        sr.sortingOrder = Fx.Order + 10;
         go.AddComponent<SpriteAnimator>().Play(kind == Kind.Lumen ? "itens/lumen" : "itens/vela");
 
         var col = go.AddComponent<CircleCollider2D>();
@@ -47,7 +48,9 @@ public class Pickup : MonoBehaviour
         // Pisca nos últimos 2 segundos avisando que vai sumir.
         float left = maxLife - life;
         sr.enabled = left > 2f || Mathf.Repeat(life * 8f, 1f) > 0.5f;
-        if (left <= 0f) Destroy(gameObject);
+        // Fica parado no mundo; com a rolagem, desce na tela e some ao sair por baixo.
+        var cam = ScrollCamera.Instance;
+        if (left <= 0f || (cam != null && transform.position.y < cam.Bottom - 1f)) Destroy(gameObject);
     }
 
     void OnTriggerEnter2D(Collider2D other)

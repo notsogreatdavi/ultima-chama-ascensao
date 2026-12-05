@@ -8,6 +8,8 @@ public abstract class Enemy : MonoBehaviour
 {
     public static readonly List<Enemy> All = new List<Enemy>();
 
+    public const int SortingOrder = 1000;
+
     public float speed = 2.5f;
     public int hp = 1;
     public int scoreValue = 5;
@@ -43,19 +45,19 @@ public abstract class Enemy : MonoBehaviour
         var go = Bootstrap.NewObject(typeof(T).Name);
         go.transform.position = pos;
 
-        go.AddComponent<SpriteRenderer>();
+        go.AddComponent<SpriteRenderer>().sortingOrder = SortingOrder;
         go.AddComponent<SpriteAnimator>();
 
         var rb = go.AddComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
         rb.freezeRotation = true;
         rb.mass = 0.5f;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
 
         var col = go.AddComponent<CircleCollider2D>();
         var e = go.AddComponent<T>();
         col.radius = e.BodyRadius;
         col.offset = e.BodyOffset;
-        go.AddComponent<YSort>().offset = e.BodyOffset.y;
         e.player = target;
         e.speed = speed;
         e.hp = hp;
@@ -169,7 +171,7 @@ public abstract class Enemy : MonoBehaviour
 
         string key = "breus/" + Variant + "_dissolve";
         PlayAnim("_dissolve", false, true);
-        CameraFollow.Instance?.Shake(0.08f);
+        ScrollCamera.Instance?.Shake(0.08f);
         GameManager.Instance.OnEnemyKilled(scoreValue);
 
         // Recompensa: Lumen sempre, Vela às vezes.
