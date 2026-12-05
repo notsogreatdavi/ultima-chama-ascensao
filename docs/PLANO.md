@@ -59,16 +59,26 @@ Regras extras do enunciado: personagem com 3 ou mais ações (mover, Faísca, So
 - [x] Pasta `14.08_ultima-chama-ascensao` com os arquivos versionados da base e `git init`
 - [x] `productName` = "Ultima Chama Ascensao" (`ProjectSettings.asset` e `BuildScript.cs`)
 - [x] `.gitignore` ampliado
-- [ ] Commit inicial: `chore(project): import base from ultima-chama`
-- [ ] Abrir no Unity 6000.6.3f1 e compilar sem erros
-- [ ] Resolução: `Bootstrap.SetupPixelPerfect` em 240x320; `defaultScreenWidthWeb`/`defaultScreenHeightWeb` = 720x960 em `ProjectSettings.asset`
-- [ ] Chave nova de recorde (`GameManager.BestKey`, hoje `UltimaChama.Best`)
-- [ ] `ScrollCamera` substitui `CameraFollow`: sobe em `LateUpdate`, velocidade cresce com a altitude, mantém o tremor, não segue o player
-- [ ] Player: soma a velocidade do scroll no `FixedUpdate` e só depois prende aos limites da câmera; Faísca sempre para cima (tirar a mira do mouse); Sopro na direção do movimento
-- [ ] 1 inimigo descendo e `EnemyProjectile`; inimigos e projéteis que saem por baixo da tela somem
-- [ ] Testar a escuridão (`Darkness.cs`) com inimigos vindo do topo: raio maior para cima ou aviso na borda superior
+- [x] Commit inicial: `chore(project): import base from ultima-chama`
+- [x] Abrir no Unity 6000.6.3f1 e compilar sem erros (batchmode: 0 erros; 2 avisos CS0162 esperados por `UseLights = false`)
+- [x] Resolução: `Bootstrap.SetupPixelPerfect` em 240x320; `defaultScreenWidthWeb`/`defaultScreenHeightWeb` = 720x960 em `ProjectSettings.asset`
+- [x] Chave nova de recorde (`GameManager.BestKey` = `UltimaChamaAscensao.Best`)
+- [x] `ScrollCamera` substitui `CameraFollow`: velocidade cresce com a altitude, mantém o tremor, não segue o player
+- [x] Player: soma a velocidade do scroll no `FixedUpdate` e só depois prende aos limites da câmera; Faísca sempre para cima (tirar a mira do mouse); Sopro na direção do movimento
+- [x] 1 inimigo descendo e `EnemyProjectile`; inimigos e projéteis que saem por baixo da tela somem
+- [x] Testar a escuridão (`Darkness.cs`) com inimigos vindo do topo: raio maior para cima ou aviso na borda superior
 
-Critério: dá para jogar 1 minuto subindo, atirando e levando tiro.
+Critério: dá para jogar 1 minuto subindo, atirando e levando tiro. Cumprido em 2026-12-05 (teste em play mode: 60 s, 4 ondas, 0 erros do jogo; aprovado jogando no Editor).
+
+Notas da fase 1 (valem para as próximas):
+
+- A rolagem anda no `FixedUpdate` (`ScrollCamera`, `DefaultExecutionOrder(-100)`) e o `LateUpdate` só interpola, como o `Rigidbody2D` com `Interpolate`. Breus e projéteis também interpolam. 1 unidade = 2 m; velocidade de 1,5 a 2,5 u/s até 1.000 m.
+- Breu e Pavio não colidem fisicamente (`Physics2D.IgnoreCollision`): o contato dá dano por distância no `Enemy.Update`. Pavio tem colisor sem atrito para não frear ao encostar na parede.
+- `YSort` saiu: ordens fixas (Breu 1000, Pavio 1100, itens acima da escuridão). Com o y absoluto da subida, a ordem cairia abaixo da escuridão.
+- Luz em forma de ovo: alcança cerca de 7 unidades para cima e 4,2 para os lados. O aviso `itens/surgimento` aparece na borda superior antes de cada Breu.
+- Provisórios que a fase 2 substitui: `ArenaBuilder` virou um poço reto de 15x300; `WaveSpawner` nasce Breus acima da tela; o Atirador (`ShooterEnemy`) usa a arte do Breu comum com outra cor.
+- Parede se reconhece por `Collider2D.IsWall()` (`Physics2DExt`), que já funciona com o `CompositeCollider2D` da fase 2.
+- Para a fase 2: com `ObjectPool` e Pavio reacendendo, trocar o `IgnoreCollision` por par por camadas próprias e `Physics2D.IgnoreLayerCollision` uma vez no `Bootstrap`. Ao reaproveitar um Breu, zerar `dead`, `knockback`, `hp` e o estado do Atirador (`stage`, `shots`) e religar `rb.simulated` e o colisor.
 
 ### Fase 2: cenário e inimigos (cerca de 3 h)
 
