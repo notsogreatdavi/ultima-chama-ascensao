@@ -68,11 +68,18 @@ public class ScrollCamera : MonoBehaviour
         prevY = scrollY;
         var gm = GameManager.Instance;
         bool playing = gm != null && gm.State == GameState.Playing;
-        // Últimos 60 m: a chaminé se abre e a rolagem amacia até parar no farol.
-        float ramp = 1f - Mathf.Clamp01((Altitude - (TopAltitude - 60f)) / 60f);
-        Speed = playing ? Mathf.Lerp(startSpeed, maxSpeed, Mathf.Clamp01(Altitude / TopAltitude)) * ramp : 0f;
+        Speed = playing ? Mathf.Lerp(startSpeed, maxSpeed, Mathf.Clamp01(Altitude / TopAltitude)) * Approach : 0f;
         scrollY += Speed * Time.fixedDeltaTime;
+
+        // Corte duro no topo: uma desaceleração proporcional à distância restante
+        // nunca alcançaria o valor exato (a soma para de andar em float quando o
+        // passo fica menor que a precisão de 510). Fixa e a vitória dispara.
+        float topo = startY + TopAltitude / MetersPerUnit;
+        if (scrollY >= topo) scrollY = topo;
     }
+
+    // Últimos 40 m: amacia a rolagem para a chegada ao farol, sem parar antes da hora.
+    float Approach => Mathf.Lerp(1f, 0.3f, Mathf.Clamp01((Altitude - (TopAltitude - 40f)) / 40f));
 
     void LateUpdate()
     {
