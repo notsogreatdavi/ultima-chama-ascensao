@@ -120,6 +120,14 @@ public class GameManager : MonoBehaviour
         AddScore(10 * Multiplier);
     }
 
+    // Formação inteira destruída, sem nenhum Breu escapado: bônus.
+    public void OnFormationComplete(Vector3 pos)
+    {
+        AddScore(25 * Multiplier);
+        Banner("FORMAÇÃO COMPLETA");
+        Fx.Play("itens/impacto", pos, 1.5f);
+    }
+
     public void OnPlayerHit()
     {
         if (Combo >= 5) Banner("CALOR PERDIDO");

@@ -31,6 +31,8 @@ public abstract class Enemy : MonoBehaviour
 
     // Dono do pool: quem empresta este Breu e o recebe de volta.
     internal FormationSpawner owner;
+    // Formação principal a que este Breu pertence (para o bônus de formação completa).
+    internal FormationSpawner.FormationGroup group;
 
     static readonly RaycastHit2D[] hits = new RaycastHit2D[8];
     static readonly float[] steerAngles = { 0f, 35f, -35f, 70f, -70f, 110f, -110f };
@@ -89,6 +91,7 @@ public abstract class Enemy : MonoBehaviour
         player = target;
         this.speed = speed;
         this.hp = hp;
+        group = null;
 
         // Teleporte sem deixar rastro da interpolação da posição antiga.
         rb.simulated = true;
@@ -191,6 +194,8 @@ public abstract class Enemy : MonoBehaviour
     void Escape()
     {
         dead = true;
+        group?.OnEscape();
+        group = null;
         if (owner != null) owner.Return(this);
         else Destroy(gameObject);
     }
@@ -237,6 +242,8 @@ public abstract class Enemy : MonoBehaviour
         if (dead) return;
         dead = true;
         All.Remove(this);
+        group?.OnDeath(this);
+        group = null;
 
         GetComponent<Collider2D>().enabled = false;
         rb.SetVelocity(Vector2.zero);

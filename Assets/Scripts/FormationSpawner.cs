@@ -14,6 +14,26 @@ public class FormationSpawner : MonoBehaviour
 
     readonly Dictionary<System.Type, Queue<Enemy>> pools = new Dictionary<System.Type, Queue<Enemy>>();
 
+    // Membros da formação principal de uma wave. Se todos morrerem sem nenhum
+    // escapar por baixo, o jogador ganha o bônus de formação completa.
+    internal class FormationGroup
+    {
+        public FormationSpawner owner;
+        public int alive;
+        public bool escaped;
+
+        public void OnDeath(Enemy e)
+        {
+            alive--;
+            if (!escaped && alive <= 0) owner.OnFormationComplete(e);
+        }
+
+        public void OnEscape()
+        {
+            escaped = true;
+        }
+    }
+
     public void Begin()
     {
         StartCoroutine(Run());
@@ -66,6 +86,7 @@ public class FormationSpawner : MonoBehaviour
         yield return new WaitForSeconds(SpriteFactory.Duration("itens/surgimento"));
         if (!player.Alive) yield break;
 
+        var group = new FormationGroup { owner = this, alive = slots.Count };
         foreach (var s in slots)
         {
             float x = SlotX(cam, s, baseY);
@@ -75,6 +96,7 @@ public class FormationSpawner : MonoBehaviour
             breu.swayFreq = freq;
             breu.swayPhase = phase;
             breu.xOffset = s.x;
+            breu.group = group;
         }
 
         // Mistura de tipos conforme a altitude (cada um com seu aviso).
@@ -101,6 +123,12 @@ public class FormationSpawner : MonoBehaviour
     void Warn(ScrollCamera cam, float x)
     {
         Fx.Play("itens/surgimento", new Vector3(x, cam.Top - 0.6f, 0f), 1f, true, Bootstrap.GlowOrder);
+    }
+
+    // Formação inteira destruída: bônus sobre o multiplicador atual.
+    internal void OnFormationComplete(Enemy last)
+    {
+        GameManager.Instance.OnFormationComplete(last.Body);
     }
 
     // Posição x de um slot da formação, presa ao corredor da linha em que nasce.
