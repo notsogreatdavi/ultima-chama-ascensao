@@ -32,6 +32,8 @@ notas/
 NOTAS.md
 Assets/Screenshots/
 Assets/Screenshots.meta
+Assets/Resources/PerformanceTestRun*.json
+Assets/Resources/PerformanceTestRun*.json.meta
 
 # Python
 __pycache__/
