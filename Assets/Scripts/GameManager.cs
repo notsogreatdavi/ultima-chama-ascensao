@@ -9,6 +9,8 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance { get; private set; }
 
     const string BestKey = "UltimaChamaAscensao.Best";
+    // Recorde separado de altitude, o progresso rumo ao farol.
+    const string BestAltKey = "UltimaChamaAscensao.BestAlt";
     // Combo necessário para encher a barra de Calor (x4).
     const int HeatFull = 15;
 
@@ -17,11 +19,12 @@ public class GameManager : MonoBehaviour
     public int Combo { get; private set; }
     public int Multiplier => 1 + Combo / 5;
     public int MaxMultiplier { get; private set; } = 1;
+    public int Altitude => ScrollCamera.Instance != null ? Mathf.RoundToInt(ScrollCamera.Instance.Altitude) : 0;
 
     PlayerController player;
     FormationSpawner spawner;
-    int best;
-    bool newRecord;
+    int best, bestAlt;
+    bool newRecord, newAltRecord;
 
     string banner;
     float bannerTimer;
@@ -40,6 +43,7 @@ public class GameManager : MonoBehaviour
         player = p;
         spawner = s;
         best = PlayerPrefs.GetInt(BestKey, 0);
+        bestAlt = PlayerPrefs.GetInt(BestAltKey, 0);
 
         if (startInMenu)
         {
@@ -161,8 +165,14 @@ public class GameManager : MonoBehaviour
         {
             best = Score;
             PlayerPrefs.SetInt(BestKey, best);
-            PlayerPrefs.Save();
         }
+        newAltRecord = Altitude > bestAlt;
+        if (newAltRecord)
+        {
+            bestAlt = Altitude;
+            PlayerPrefs.SetInt(BestAltKey, bestAlt);
+        }
+        if (newRecord || newAltRecord) PlayerPrefs.Save();
     }
 
     public void Banner(string msg)
@@ -217,12 +227,19 @@ public class GameManager : MonoBehaviour
         UiKit.Shadowed(new Rect(heat.x + 116 * u, heat.y + 4 * u, 30 * u, 16 * u), "x" + Multiplier,
             UiKit.Text(12, max ? UiKit.Cyan : UiKit.Gold, TextAnchor.MiddleLeft, true, true), UiKit.Ember);
 
+        // Altitude: o progresso da subida, no topo entre as chamas e os pontos.
+        UiKit.Shadowed(new Rect((w - 66 * u) / 2f, 3 * u, 66 * u, 16 * u), Altitude + " m",
+            UiKit.Text(12, UiKit.Cream, TextAnchor.MiddleCenter, true, true), UiKit.Ink);
+        if (bestAlt > 0)
+            UiKit.Label(new Rect((w - 70 * u) / 2f, 19 * u, 70 * u, 8 * u), "REC " + bestAlt + " m",
+                UiKit.Text(6, UiKit.Gray, TextAnchor.MiddleCenter, true));
+
         // Pontos e onda.
-        var score = new Rect(w - 100 * u, 4 * u, 96 * u, 34 * u);
+        var score = new Rect(w - 88 * u, 4 * u, 84 * u, 34 * u);
         UiKit.Box(score, UiKit.Panel);
         UiKit.Label(new Rect(score.x + 7 * u, score.y + 6 * u, score.width - 14 * u, 8 * u), "PONTOS", UiKit.Text(6, UiKit.Gray, TextAnchor.UpperRight, true));
         UiKit.Label(new Rect(score.x + 7 * u, score.y + 13 * u, score.width - 14 * u, 16 * u), Score.ToString(), UiKit.Text(14, UiKit.Cream, TextAnchor.UpperRight, true, true));
-        var wave = new Rect(w - 88 * u, 40 * u, 84 * u, 22 * u);
+        var wave = new Rect(w - 76 * u, 40 * u, 72 * u, 22 * u);
         UiKit.Box(wave, UiKit.Panel);
         UiKit.Label(wave, "FORMAÇÃO " + spawner.Wave, UiKit.Text(8, UiKit.Cyan, TextAnchor.MiddleCenter, true));
 
@@ -279,6 +296,8 @@ public class GameManager : MonoBehaviour
         UiKit.Box(rec, UiKit.Panel);
         UiKit.Label(new Rect(rec.x + 7 * u, rec.y, 40 * u, rec.height), "RECORDE", UiKit.Text(6, UiKit.Gray, TextAnchor.MiddleLeft, true));
         UiKit.Label(new Rect(rec.x + 7 * u, rec.y, rec.width - 14 * u, rec.height), best.ToString(), UiKit.Text(10, UiKit.Gold, TextAnchor.MiddleRight, true));
+        if (bestAlt > 0)
+            UiKit.Label(new Rect(16 * u, 155 * u, 96 * u, 8 * u), "altitude máxima: " + bestAlt + " m", UiKit.Text(7, UiKit.Muted, TextAnchor.MiddleLeft));
 
         // Teclas, uma por linha (a tela em retrato não tem largura para todas lado a lado).
         float x = 16 * u;
@@ -319,8 +338,8 @@ public class GameManager : MonoBehaviour
         float top = h * 0.16f;
         UiKit.Shadowed(new Rect(0, top, w, 20 * u), "A CHAMA SE APAGOU", UiKit.Text(16, UiKit.Cream, TextAnchor.MiddleCenter, true, true), UiKit.Smoke, 2);
 
-        string[] labels = { "PONTOS", "FORMAÇÃO", "MAIOR CALOR" };
-        string[] values = { Score.ToString(), spawner.Wave.ToString(), "x" + MaxMultiplier };
+        string[] labels = { "PONTOS", "ALTITUDE", "MAIOR CALOR" };
+        string[] values = { Score.ToString(), Altitude + " m", "x" + MaxMultiplier };
         float sw = 74 * u;
         float sx = (w - (sw * 3 + 8 * u)) / 2f;
         for (int i = 0; i < 3; i++)
