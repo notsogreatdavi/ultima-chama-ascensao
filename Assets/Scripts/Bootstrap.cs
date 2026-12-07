@@ -55,7 +55,7 @@ public static class Bootstrap
         cam.backgroundColor = new Color(0.055f, 0.043f, 0.086f);
         SetupPixelPerfect(cam);
 
-        var arena = ArenaBuilder.Build();
+        var arena = TowerBuilder.Build();
 
         // A câmera fica fora do Root (sobrevive ao Rebuild): reinicia a rolagem a cada mundo novo.
         var scroll = cam.GetComponent<ScrollCamera>();
