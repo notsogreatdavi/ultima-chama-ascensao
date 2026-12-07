@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public enum GameState { Menu, Playing, Paused, GameOver }
+public enum GameState { Menu, Playing, Paused, GameOver, Victory }
 
 // Estados do jogo, pontuação, Calor (combo), recorde e toda a interface (IMGUI em pixel art).
 public class GameManager : MonoBehaviour
@@ -76,12 +76,16 @@ public class GameManager : MonoBehaviour
                 break;
             case GameState.Playing:
                 if (Inp.Pause()) SetPaused(true);
+                if (ScrollCamera.Instance != null && ScrollCamera.Instance.Altitude >= ScrollCamera.TopAltitude) Victory();
                 break;
             case GameState.Paused:
                 if (Inp.Pause()) SetPaused(false);
                 break;
             case GameState.GameOver:
                 if (Inp.Confirm()) Bootstrap.Rebuild(false);
+                break;
+            case GameState.Victory:
+                if (Inp.Confirm()) Bootstrap.Rebuild(true);
                 break;
         }
     }
@@ -160,6 +164,12 @@ public class GameManager : MonoBehaviour
     public void OnPlayerDied()
     {
         State = GameState.GameOver;
+        SaveRecords();
+    }
+
+    // Guarda os recordes de pontos e de altitude ao fim de uma tentativa.
+    void SaveRecords()
+    {
         newRecord = Score > best;
         if (newRecord)
         {
@@ -173,6 +183,24 @@ public class GameManager : MonoBehaviour
             PlayerPrefs.SetInt(BestAltKey, bestAlt);
         }
         if (newRecord || newAltRecord) PlayerPrefs.Save();
+    }
+
+    // Pavio chegou ao farol: a luz do Castelo Apagado volta a acender.
+    void Victory()
+    {
+        if (State != GameState.Playing) return;
+        State = GameState.Victory;
+        SaveRecords();
+
+        player.Happy();
+        ScrollCamera.Instance?.Shake(0.3f);
+        Banner("O FAROL REACENDEU");
+        var farol = TowerBuilder.Instance != null ? TowerBuilder.Instance.Farol : null;
+        if (farol != null) Fx.Play("itens/labareda", farol.transform.position + Vector3.up * 1.5f, 1.2f);
+
+        // A luz afugenta os Breus restantes e apaga os tiros em voo.
+        for (int i = Enemy.All.Count - 1; i >= 0; i--) Enemy.All[i].Despawn();
+        EnemyProjectile.ClearAll();
     }
 
     public void Banner(string msg)
@@ -203,6 +231,7 @@ public class GameManager : MonoBehaviour
             case GameState.Playing: DrawHud(w, h); break;
             case GameState.Paused: DrawHud(w, h); DrawPause(w, h); break;
             case GameState.GameOver: DrawGameOver(w, h); break;
+            case GameState.Victory: DrawHud(w, h); DrawVictory(w, h); break;
         }
     }
 
@@ -370,5 +399,50 @@ public class GameManager : MonoBehaviour
         if (GUI.Button(new Rect(bx, by, 120 * u, 24 * u), "ACENDER DE NOVO", UiKit.Button)) Bootstrap.Rebuild(false);
         if (GUI.Button(new Rect(bx + 124 * u, by, 60 * u, 24 * u), "MENU", UiKit.Button)) Bootstrap.Rebuild(true);
         UiKit.Label(new Rect(0, by + 28 * u, w, 10 * u), "(Enter para acender de novo)", UiKit.Text(7, UiKit.Gray, TextAnchor.UpperCenter));
+    }
+
+    void DrawVictory(float w, float h)
+    {
+        int u = UiKit.U;
+        UiKit.Fill(new Rect(0, 0, w, h), new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.35f));
+
+        float top = h * 0.12f;
+        UiKit.Shadowed(new Rect(0, top, w, 20 * u), "O FAROL REACENDEU", UiKit.Text(16, UiKit.Gold, TextAnchor.MiddleCenter, true, true), UiKit.Ember, 2);
+        UiKit.Label(new Rect(10 * u, top + 22 * u, w - 20 * u, 14 * u),
+            "Pavio subiu a chaminé inteira e a luz voltou ao Castelo Apagado.", UiKit.Text(7, UiKit.Muted, TextAnchor.UpperCenter));
+
+        string[] labels = { "PONTOS", "ALTITUDE", "MAIOR CALOR" };
+        string[] values = { Score.ToString(), Altitude + " m", "x" + MaxMultiplier };
+        float sw = 74 * u;
+        float sx = (w - (sw * 3 + 8 * u)) / 2f;
+        for (int i = 0; i < 3; i++)
+        {
+            var r = new Rect(sx + i * (sw + 4 * u), top + 38 * u, sw, 34 * u);
+            UiKit.Box(r, UiKit.PanelHot);
+            UiKit.Label(new Rect(r.x, r.y + 6 * u, r.width, 8 * u), labels[i], UiKit.Text(6, UiKit.Gray, TextAnchor.UpperCenter, true));
+            UiKit.Label(new Rect(r.x, r.y + 13 * u, r.width, 16 * u), values[i], UiKit.Text(12, UiKit.Cream, TextAnchor.UpperCenter, true, true));
+        }
+
+        float ry = top + 76 * u;
+        if (newRecord || newAltRecord)
+        {
+            var style = UiKit.Text(10, UiKit.Gold, TextAnchor.MiddleCenter, true, true);
+            float rw = style.CalcSize(new GUIContent("NOVO RECORDE!")).x + 24 * u;
+            var r = new Rect((w - rw) / 2f, ry, rw, 24 * u);
+            UiKit.Box(r, UiKit.PanelHot);
+            UiKit.Label(r, "NOVO RECORDE!", style);
+        }
+        else
+        {
+            UiKit.Label(new Rect(0, ry, w, 24 * u), "RECORDE " + best + " · " + bestAlt + " m",
+                UiKit.Text(8, UiKit.Gray, TextAnchor.MiddleCenter, true));
+        }
+
+        float by = ry + 30 * u;
+        float total = 120 * u + 4 * u + 60 * u;
+        float bx = (w - total) / 2f;
+        if (GUI.Button(new Rect(bx, by, 120 * u, 24 * u), "SUBIR DE NOVO", UiKit.Button)) Bootstrap.Rebuild(false);
+        if (GUI.Button(new Rect(bx + 124 * u, by, 60 * u, 24 * u), "MENU", UiKit.Button)) Bootstrap.Rebuild(true);
+        UiKit.Label(new Rect(0, by + 28 * u, w, 10 * u), "(Enter para voltar ao menu)", UiKit.Text(7, UiKit.Gray, TextAnchor.UpperCenter));
     }
 }

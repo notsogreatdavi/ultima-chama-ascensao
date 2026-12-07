@@ -189,6 +189,12 @@ public abstract class Enemy : MonoBehaviour
         return dir * speed * boost;
     }
 
+    // Volta ao pool sem morrer (vitória: o farol afugenta os Breus restantes).
+    public void Despawn()
+    {
+        if (!dead) Escape();
+    }
+
     // Saiu por baixo da tela sem morrer: volta ao pool sem recompensa e o
     // jogador perde o Calor. (O OnDisable tira o Breu de All quando o objeto desativa.)
     void Escape()

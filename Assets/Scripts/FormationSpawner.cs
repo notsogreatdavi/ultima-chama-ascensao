@@ -45,7 +45,8 @@ public class FormationSpawner : MonoBehaviour
     IEnumerator Run()
     {
         yield return new WaitForSeconds(1.2f);
-        while (player.Alive)
+        // Sem formações perto do topo: o farol é o fim da fase, não um obstáculo.
+        while (player.Alive && ScrollCamera.Instance.Altitude < ScrollCamera.TopAltitude - 60f)
         {
             yield return SpawnFormation();
             yield return new WaitForSeconds(Mathf.Lerp(3.8f, 1.8f, Difficulty));

@@ -22,6 +22,10 @@ public class TowerBuilder : MonoBehaviour
     public Vector3 PlayerSpawn { get; private set; }
     // Centro da vista no início: base da torre na borda de baixo da tela.
     public Vector2 ViewStart => new Vector2(Width / 2f, ScrollCamera.HalfHeight);
+    // O farol no topo, criado quando a câmera se aproxima do fim.
+    public GameObject Farol { get; private set; }
+    // Linha do mundo onde a base do farol fica (o topo da chaminé).
+    const float FarolBaseY = 516f;
 
     Tilemap map;
     Tile[] pisos = new Tile[4];
@@ -85,6 +89,19 @@ public class TowerBuilder : MonoBehaviour
         if (cam == null) return;
         while (nextRow < cam.Top + AheadRows) BuildRow(nextRow++);
         while (firstRow < cam.Bottom - BehindRows) EraseRow(firstRow++);
+        if (Farol == null && cam.Top > FarolBaseY - 2f) CreateFarol();
+    }
+
+    // O farol reacendido é o objetivo da subida: nasce acima da escuridão, brilhando.
+    void CreateFarol()
+    {
+        Farol = Bootstrap.NewObject("Farol");
+        Farol.transform.position = new Vector3(CenterX + 0.5f, FarolBaseY + 1.5f, 0f);
+        var sr = Farol.AddComponent<SpriteRenderer>();
+        sr.sprite = SpriteFactory.Tile("farol");
+        sr.sortingOrder = Bootstrap.GlowOrder;
+        SpriteFactory.UseUnlit(sr);
+        LightRig.AddGlow(Farol.transform, new Color(1f, 0.75f, 0.4f), 5f, 0.5f);
     }
 
     // Limites livres do corredor numa altura do mundo (x mínimo e máximo para um

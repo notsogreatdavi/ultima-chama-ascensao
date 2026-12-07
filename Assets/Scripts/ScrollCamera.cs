@@ -68,7 +68,9 @@ public class ScrollCamera : MonoBehaviour
         prevY = scrollY;
         var gm = GameManager.Instance;
         bool playing = gm != null && gm.State == GameState.Playing;
-        Speed = playing ? Mathf.Lerp(startSpeed, maxSpeed, Mathf.Clamp01(Altitude / TopAltitude)) : 0f;
+        // Últimos 60 m: a chaminé se abre e a rolagem amacia até parar no farol.
+        float ramp = 1f - Mathf.Clamp01((Altitude - (TopAltitude - 60f)) / 60f);
+        Speed = playing ? Mathf.Lerp(startSpeed, maxSpeed, Mathf.Clamp01(Altitude / TopAltitude)) * ramp : 0f;
         scrollY += Speed * Time.fixedDeltaTime;
     }
 

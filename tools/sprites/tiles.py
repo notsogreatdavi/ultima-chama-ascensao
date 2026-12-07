@@ -1,5 +1,5 @@
 """Tiles 16x16 da masmorra: piso, parede (topo e face), decoração."""
-from pixel import Canvas, noise, FLAME
+from pixel import Canvas, noise, outline, FLAME
 
 
 def piso(variant):
@@ -92,9 +92,47 @@ def vela_chao():
     return c
 
 
+def farol():
+    """Torre-farol no topo da chaminé (16x48)."""
+    c = Canvas(16, 48)
+    # Corpo de pedra com faixas, largo na base e afinando para o topo.
+    body = set()
+    for y in range(18, 47):
+        half = 3.0 + (y - 18) * 0.08
+        for x in range(16):
+            if abs(x + 0.5 - 8) <= half:
+                body.add((x, y))
+                stripe = (y % 5) < 2
+                col = 'wx1' if stripe else 'amb4'
+                if noise(x, y, 5) > 0.88:
+                    col = 'wx2' if stripe else 'amb5'
+                c.set(x, y, col)
+    outline(c, body, lambda x, y: 'amb1')
+    # Porta na base.
+    c.stamp(['kk', 'kk', 'kk'], 7, 43, {'k': 'amb0'})
+    # Galeria (varanda) no alto do corpo.
+    for x in range(3, 13):
+        c.set(x, 17, 'wx2')
+        c.set(x, 16, 'wx1' if x % 2 else 'wx2')
+    # Lanterna de vidro: a luz a reacender.
+    lamp = set()
+    for y in range(8, 16):
+        for x in range(6, 10):
+            lamp.add((x, y))
+            c.set(x, y, 'f3' if noise(x, y, 7) > 0.45 else 'f2')
+    outline(c, lamp, lambda x, y: 'wx0')
+    for x in range(5, 11):
+        c.set(x, 7, 'wx1')
+    # Cúpula.
+    c.stamp(['.kk.', 'kkkk'], 6, 5, {'k': 'wx0'})
+    c.set(7, 4, 'wx1')
+    c.set(8, 4, 'wx1')
+    return c
+
+
 def build():
     return {
         'piso0': piso(0), 'piso1': piso(1), 'piso2': piso(2), 'piso3': piso(3),
         'parede_topo': parede_topo(), 'parede_face': parede_face(),
-        'cranio': cranio(), 'vela_chao': vela_chao(),
+        'cranio': cranio(), 'vela_chao': vela_chao(), 'farol': farol(),
     }
