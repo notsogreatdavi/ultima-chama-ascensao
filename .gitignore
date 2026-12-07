@@ -29,6 +29,7 @@ CLAUDE.md
 .agents/
 .mcp.json
 notas/
+NOTAS.md
 
 # Python
 __pycache__/
