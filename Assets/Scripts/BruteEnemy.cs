@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Brutamontes: lento e resistente, fecha passagens. Vale mais Calor.
+// Brutamontes: tanque lento que desce perseguindo Pavio na horizontal.
 public class BruteEnemy : Enemy
 {
     protected override string Variant => "brutamontes";
@@ -15,6 +15,6 @@ public class BruteEnemy : Enemy
 
     protected override Vector2 Desired()
     {
-        return player.Body;
+        return new Vector2(player.Body.x, Body.y - 4f);
     }
 }

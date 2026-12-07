@@ -41,6 +41,11 @@ public static class Bootstrap
         Physics2D.queriesStartInColliders = false;
         Enemy.All.Clear();
 
+        // Pavio e Breu se atravessam: o contato dá dano por distância, não por colisão.
+        int pavio = LayerMask.NameToLayer("Pavio");
+        int breu = LayerMask.NameToLayer("Breu");
+        if (pavio >= 0 && breu >= 0) Physics2D.IgnoreLayerCollision(pavio, breu);
+
         Root = new GameObject("World").transform;
 
         Camera cam = Camera.main;
@@ -75,7 +80,7 @@ public static class Bootstrap
         }
 
         var gmGo = NewObject("GameManager");
-        var spawner = gmGo.AddComponent<WaveSpawner>();
+        var spawner = gmGo.AddComponent<FormationSpawner>();
         spawner.player = player;
         var gm = gmGo.AddComponent<GameManager>();
         gm.Setup(player, spawner, startInMenu);

@@ -48,6 +48,10 @@ public class PlayerController : MonoBehaviour
         var go = Bootstrap.NewObject("Pavio");
         go.transform.position = pos;
 
+        // Camada própria: o Bootstrap ignora a colisão entre Pavio e Breu.
+        int layer = LayerMask.NameToLayer("Pavio");
+        if (layer >= 0) go.layer = layer;
+
         var sr = go.AddComponent<SpriteRenderer>();
         SpriteFactory.UseUnlit(sr);
         sr.sortingOrder = SortingOrder;

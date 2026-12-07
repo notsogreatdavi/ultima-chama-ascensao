@@ -1,64 +1,98 @@
 using UnityEngine;
 
-// Caçadora: prevê para onde Pavio vai e corta o caminho.
-// De perto, circula e dá o bote (investida curta).
+// Caçadora: entra, para acima de Pavio, mira prevendo para onde ele vai e
+// mergulha. Erra o bote e sai por baixo da tela.
 public class FlankerEnemy : Enemy
 {
-    const float Prediction = 0.9f;
-    const float LungeRange = 3f;
-    const float LungeTime = 0.35f;
-    const float LungeCooldown = 2f;
+    enum Stage { Enter, Aim, Dive }
 
+    const float HoverAbove = 4.2f;
+    const float Windup = 0.75f;
+    const float DiveSpeed = 8f;
+    // Fração da previsão usada na mira (1 = mira perfeita no ponto previsto).
+    const float Prediction = 0.6f;
+    const float SideSpeed = 3f;
+
+    Stage stage;
     Rigidbody2D playerRb;
-    float orbitSign;
-    float lungeTimer;
-    float lungeCd = 1f;
-    Vector2 lungeDir;
+    float windup;
+    Vector2 diveDir = Vector2.down;
 
     protected override string Variant => "cacadora";
-    protected override bool Busy => lungeTimer > 0f;
+    protected override bool Busy => stage == Stage.Dive;
 
     protected override void Start()
     {
         base.Start();
-        playerRb = player.GetComponent<Rigidbody2D>();
-        orbitSign = Random.value < 0.5f ? -1f : 1f;
         scoreValue = 10;
+        playerRb = player.GetComponent<Rigidbody2D>();
+    }
+
+    protected override void ResetState()
+    {
+        stage = Stage.Enter;
+        windup = 0f;
+        diveDir = Vector2.down;
+        scoreValue = 10;
+        playerRb = player.GetComponent<Rigidbody2D>();
     }
 
     protected override void Update()
     {
         base.Update();
-        lungeTimer -= Time.deltaTime;
-        lungeCd -= Time.deltaTime;
-        boost = lungeTimer > 0f ? 2.4f : 1f;
+        if (Dead || !Playing || player == null || !player.Alive) return;
+        if (stage != Stage.Aim) return;
 
-        if (player == null || !player.Alive || lungeCd > 0f) return;
-        Vector2 toPlayer = player.Body - Body;
-        if (toPlayer.magnitude < LungeRange)
-        {
-            lungeDir = toPlayer.normalized;
-            lungeTimer = LungeTime;
-            lungeCd = LungeCooldown;
-            PlayAnim("_lunge", false, true);
-        }
+        windup -= Time.deltaTime;
+        if (windup > 0f) return;
+
+        // Prevê o ponto de encontro e mergulha.
+        Vector2 target = player.Body;
+        float flight = Vector2.Distance(Body, target) / DiveSpeed;
+        target += playerRb.GetVelocity() * flight * Prediction;
+
+        Vector2 dir = target - (Vector2)Body;
+        diveDir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector2.down;
+        stage = Stage.Dive;
+        PlayAnim("_lunge", false, true);
     }
 
     protected override Vector2 Desired()
     {
-        Vector2 me = Body;
-        if (lungeTimer > 0f) return me + lungeDir * 5f;
+        if (stage == Stage.Dive) return (Vector2)Body + diveDir * 5f;
 
-        Vector2 p = player.Body;
-        Vector2 predicted = p + playerRb.GetVelocity() * Prediction;
-        Vector2 toPlayer = p - me;
+        // Alvo de entrada: logo acima de Pavio, sem passar do topo da tela.
+        return new Vector2(player.Body.x, HoverPoint());
+    }
 
-        // Em distância média, circula de lado antes de avançar.
-        if (toPlayer.magnitude < 4.5f && toPlayer.magnitude > 1.5f && Mathf.Repeat(Time.time, 3f) < 1.5f)
+    protected override Vector2 Velocity(Vector2 pos)
+    {
+        if (stage == Stage.Enter)
         {
-            Vector2 side = new Vector2(-toPlayer.y, toPlayer.x).normalized * orbitSign;
-            return me + side * 2f + toPlayer.normalized * 0.5f;
+            Vector2 v = base.Velocity(pos);
+            if (pos.y <= HoverPoint() + 0.25f)
+            {
+                stage = Stage.Aim;
+                windup = Windup;
+            }
+            return v;
         }
-        return predicted;
+        if (stage == Stage.Aim)
+        {
+            // Paira: sobe junto com a câmera para ficar parada na tela,
+            // acompanhando devagar a horizontal de Pavio.
+            var cam = ScrollCamera.Instance;
+            float up = cam != null ? cam.Speed : 0f;
+            float dx = Mathf.Clamp(player.Body.x - pos.x, -1f, 1f) * SideSpeed;
+            return new Vector2(dx, up);
+        }
+        return diveDir * DiveSpeed;
+    }
+
+    float HoverPoint()
+    {
+        var cam = ScrollCamera.Instance;
+        float y = player.Body.y + HoverAbove;
+        return cam != null ? Mathf.Min(y, cam.Top - 1.2f) : y;
     }
 }

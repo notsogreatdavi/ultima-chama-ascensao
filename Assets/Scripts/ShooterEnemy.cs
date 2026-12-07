@@ -5,7 +5,8 @@ using UnityEngine;
 public class ShooterEnemy : Enemy
 {
     const float HoverFromTop = 4.5f;
-    const float FireInterval = 1.4f;
+    // Cadência de tiro: o FormationSpawner aperta com a altitude.
+    public float fireInterval = 1.4f;
     const int Shots = 3;
     // Fração da previsão usada na mira (1 = mira perfeita no ponto previsto).
     const float Prediction = 0.7f;
@@ -29,6 +30,16 @@ public class ShooterEnemy : Enemy
         scoreValue = 10;
     }
 
+    protected override void ResetState()
+    {
+        stage = Stage.Enter;
+        shots = 0;
+        fireTimer = 0.8f;
+        sr.color = new Color(1f, 0.7f, 0.95f);
+        scoreValue = 10;
+        playerRb = player.GetComponent<Rigidbody2D>();
+    }
+
     protected override void Update()
     {
         base.Update();
@@ -42,7 +53,7 @@ public class ShooterEnemy : Enemy
         if (fireTimer > 0f) return;
 
         Fire();
-        fireTimer = FireInterval;
+        fireTimer = fireInterval;
         if (++shots >= Shots) stage = Stage.Leave;
     }
 

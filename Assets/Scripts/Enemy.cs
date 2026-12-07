@@ -1,9 +1,11 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 // Base dos Breus. Subclasses definem para onde querem ir (Desired) e sua aparência;
 // a base cuida de desviar de paredes, dano, dissolver ao morrer, drops e de sumir
-// quando sai por baixo da tela.
+// quando sai por baixo da tela. Morrer ou escapar devolve o Breu ao pool do
+// FormationSpawner (owner) em vez de destruí-lo.
 public abstract class Enemy : MonoBehaviour
 {
     public static readonly List<Enemy> All = new List<Enemy>();
@@ -27,6 +29,9 @@ public abstract class Enemy : MonoBehaviour
     float hurtTimer;
     bool dead;
 
+    // Dono do pool: quem empresta este Breu e o recebe de volta.
+    internal FormationSpawner owner;
+
     static readonly RaycastHit2D[] hits = new RaycastHit2D[8];
     static readonly float[] steerAngles = { 0f, 35f, -35f, 70f, -70f, 110f, -110f };
 
@@ -47,6 +52,12 @@ public abstract class Enemy : MonoBehaviour
         var go = Bootstrap.NewObject(typeof(T).Name);
         go.transform.position = pos;
 
+        // Pavio e Breu se atravessam (camadas ignoradas no Bootstrap): o contato
+        // dá dano por distância no Update, e um Breu descendo não espreme Pavio
+        // contra a borda de baixo da tela.
+        int layer = LayerMask.NameToLayer("Breu");
+        if (layer >= 0) go.layer = layer;
+
         go.AddComponent<SpriteRenderer>().sortingOrder = SortingOrder;
         go.AddComponent<SpriteAnimator>();
 
@@ -60,14 +71,41 @@ public abstract class Enemy : MonoBehaviour
         var e = go.AddComponent<T>();
         col.radius = e.BodyRadius;
         col.offset = e.BodyOffset;
-        // Sem empurrão físico entre Breu e Pavio: o contato dá dano por distância (Update).
-        // Evita que um Breu descendo esprema Pavio contra a borda de baixo da tela.
-        if (target != null) Physics2D.IgnoreCollision(col, target.GetComponent<Collider2D>());
         e.player = target;
         e.speed = speed;
         e.hp = hp;
         return e;
     }
+
+    // Reacende um Breu do pool: mesmo papel do Create, sem criar objeto novo.
+    // (O pool guarda fila por tipo exato, então o colisor já tem o raio certo.)
+    public void Revive(Vector3 pos, PlayerController target, float speed, int hp)
+    {
+        gameObject.SetActive(true);
+        dead = false;
+        hurtTimer = 0f;
+        knockback = Vector2.zero;
+        boost = 1f;
+        player = target;
+        this.speed = speed;
+        this.hp = hp;
+
+        // Teleporte sem deixar rastro da interpolação da posição antiga.
+        rb.simulated = true;
+        rb.interpolation = RigidbodyInterpolation2D.None;
+        rb.position = pos;
+        transform.position = pos;
+        rb.SetVelocity(Vector2.zero);
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+
+        GetComponent<Collider2D>().enabled = true;
+        sr.enabled = true;
+        ResetState();
+        PlayAnim("_float", true, true);
+    }
+
+    // Estado das subclasses ao sair do pool (estágios, timers, cor).
+    protected virtual void ResetState() { }
 
     protected virtual void Awake()
     {
@@ -148,12 +186,13 @@ public abstract class Enemy : MonoBehaviour
         return dir * speed * boost;
     }
 
-    // Saiu por baixo da tela sem morrer: some sem recompensa.
+    // Saiu por baixo da tela sem morrer: volta ao pool sem recompensa.
+    // (O OnDisable tira o Breu de All quando o objeto desativa.)
     void Escape()
     {
         dead = true;
-        All.Remove(this);
-        Destroy(gameObject);
+        if (owner != null) owner.Return(this);
+        else Destroy(gameObject);
     }
 
     // Desvio de obstáculos: testa ângulos ao redor da direção desejada até achar caminho livre.
@@ -212,6 +251,14 @@ public abstract class Enemy : MonoBehaviour
         Pickup.Spawn(Pickup.Kind.Lumen, Body);
         if (Random.value < 0.07f) Pickup.Spawn(Pickup.Kind.Vela, Body + new Vector3(0.6f, 0.3f, 0f));
 
-        Destroy(gameObject, SpriteFactory.Duration(key) + 0.05f);
+        StartCoroutine(Dissolve(key));
+    }
+
+    // Dissolve e devolve ao pool quando o corpo termina de apagar.
+    IEnumerator Dissolve(string key)
+    {
+        yield return new WaitForSeconds(SpriteFactory.Duration(key) + 0.05f);
+        if (owner != null) owner.Return(this);
+        else Destroy(gameObject);
     }
 }

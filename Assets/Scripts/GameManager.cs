@@ -19,7 +19,7 @@ public class GameManager : MonoBehaviour
     public int MaxMultiplier { get; private set; } = 1;
 
     PlayerController player;
-    WaveSpawner spawner;
+    FormationSpawner spawner;
     int best;
     bool newRecord;
 
@@ -34,7 +34,7 @@ public class GameManager : MonoBehaviour
         ("WASD", "mover"), ("ESPAÇO", "Faísca"), ("SHIFT", "Sopro"), ("Q", "Labareda"), ("ESC", "pausa"),
     };
 
-    public void Setup(PlayerController p, WaveSpawner s, bool startInMenu)
+    public void Setup(PlayerController p, FormationSpawner s, bool startInMenu)
     {
         Instance = this;
         player = p;
@@ -202,9 +202,9 @@ public class GameManager : MonoBehaviour
         UiKit.Box(score, UiKit.Panel);
         UiKit.Label(new Rect(score.x + 7 * u, score.y + 6 * u, score.width - 14 * u, 8 * u), "PONTOS", UiKit.Text(6, UiKit.Gray, TextAnchor.UpperRight, true));
         UiKit.Label(new Rect(score.x + 7 * u, score.y + 13 * u, score.width - 14 * u, 16 * u), Score.ToString(), UiKit.Text(14, UiKit.Cream, TextAnchor.UpperRight, true, true));
-        var wave = new Rect(w - 64 * u, 40 * u, 60 * u, 22 * u);
+        var wave = new Rect(w - 88 * u, 40 * u, 84 * u, 22 * u);
         UiKit.Box(wave, UiKit.Panel);
-        UiKit.Label(wave, "ONDA " + spawner.Wave, UiKit.Text(8, UiKit.Cyan, TextAnchor.MiddleCenter, true));
+        UiKit.Label(wave, "FORMAÇÃO " + spawner.Wave, UiKit.Text(8, UiKit.Cyan, TextAnchor.MiddleCenter, true));
 
         // Faixa central (Calor, onda, Labareda...).
         if (bannerTimer > 0f && !string.IsNullOrEmpty(banner))
@@ -294,7 +294,7 @@ public class GameManager : MonoBehaviour
         float top = h * 0.16f;
         UiKit.Shadowed(new Rect(0, top, w, 20 * u), "A CHAMA SE APAGOU", UiKit.Text(16, UiKit.Cream, TextAnchor.MiddleCenter, true, true), UiKit.Smoke, 2);
 
-        string[] labels = { "PONTOS", "ONDA", "MAIOR CALOR" };
+        string[] labels = { "PONTOS", "FORMAÇÃO", "MAIOR CALOR" };
         string[] values = { Score.ToString(), spawner.Wave.ToString(), "x" + MaxMultiplier };
         float sw = 74 * u;
         float sx = (w - (sw * 3 + 8 * u)) / 2f;
