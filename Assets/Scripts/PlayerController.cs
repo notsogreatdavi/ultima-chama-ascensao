@@ -11,7 +11,6 @@ public class PlayerController : MonoBehaviour
     public float dashSpeed = 18f;
     public float dashTime = 0.15f;
     public float dashCooldown = 0.8f;
-    public float novaRadius = 5f;
     public float novaCooldown = 3f;
     public float invulnTime = 1.1f;
 
@@ -193,7 +192,8 @@ public class PlayerController : MonoBehaviour
         rb.SetVelocity(v);
     }
 
-    // Labareda: elimina os Breus no raio, mas consome 1 chama (e a luz diminui).
+    // Labareda: bomba de tela inteira, dissolve todos os Breus e projéteis à vista.
+    // Consome 1 chama (e a luz diminui).
     void TryNova()
     {
         if (!CanNova) return;
@@ -205,19 +205,21 @@ public class PlayerController : MonoBehaviour
         squash = -0.25f;
 
         int killed = 0;
+        var cam = ScrollCamera.Instance;
         for (int i = Enemy.All.Count - 1; i >= 0; i--)
         {
             var e = Enemy.All[i];
-            if (Vector2.Distance(e.transform.position, Body) <= novaRadius)
+            if (cam != null && cam.InView(e.transform.position, 0f))
             {
                 e.Die();
                 killed++;
             }
         }
+        EnemyProjectile.ClearAll();
 
-        // O anel do sprite chega a ~2,9 unidades de raio; escala até o raio real.
-        Fx.Play("itens/labareda", Body, novaRadius / 2.9f);
-        ScrollCamera.Instance?.Shake(0.45f);
+        // O anel do sprite chega a ~2,9 unidades de raio; escala para varrer a tela inteira.
+        Fx.Play("itens/labareda", cam != null ? cam.transform.position : Body, 4f);
+        cam?.Shake(0.45f);
         GameManager.Instance.OnNova(killed);
     }
 
