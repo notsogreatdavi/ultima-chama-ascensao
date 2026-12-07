@@ -104,15 +104,27 @@ Notas da fase 2:
 
 ### Fase 3: morte, recompensas e primeiro WebGL (cerca de 2 h)
 
-- [ ] Golpe: animação de apagar, limpar projéteis inimigos, reacender na base com invulnerabilidade piscando
-- [ ] Labareda como bomba de tela inteira
-- [ ] Brasa; Breu que escapa zera o Calor; bônus por formação inteira
-- [ ] HUD com altitude e chamas; recorde de altitude
-- [ ] Fim da fase no farol, com tela de vitória
+- [x] Golpe: animação de apagar, limpar projéteis inimigos, reacender na base com invulnerabilidade piscando
+- [x] Labareda como bomba de tela inteira
+- [x] Brasa; Breu que escapa zera o Calor; bônus por formação inteira
+- [x] HUD com altitude e chamas; recorde de altitude
+- [x] Fim da fase no farol, com tela de vitória
 - [ ] Criar o repositório no GitHub, build WebGL, publicar na `gh-pages`
 - [ ] Testar tremido (jitter) da câmera na build WebGL, não no editor
 
 Critério: link público jogável.
+
+Notas da fase 3:
+
+- Morte no modelo do 1942: `Down` separado de `Alive`. O golpe desliga o colisor, toca `pavio/death`, limpa os projéteis (`EnemyProjectile.ClearAll`) e reacende 1 s depois na base da tela (`cam.Bottom + 0.8`, x clampado ao `CorridorAt`). Teleporte sem rastro (interpolação `None` -> posição -> `Interpolate`, como o `Enemy.Revive`). Invulnerabilidade piscando de 2,5 s. A escuridão quase engole o corpo apagado (ratio 0,12). 0 chamas segue para o game over sem reacender.
+- `Enemy.Update` só causa dano com `!player.Down`; projétil nem toca (colisor desligado). Caçadora e Atirador continuam mirando o corpo, mas sem efeito.
+- Labareda: mata tudo em vista (`cam.InView` margem 0) + limpa projéteis; anel escalado 4x centrado na câmera (o sprite cobre ~2,9 u de raio, 4x varre a diagonal da tela).
+- Escape zera o Calor: `ResetCombo()` compartilhado entre `OnPlayerHit` e `OnEnemyEscaped` (banner "CALOR PERDIDO" quando o combo era 5+). Breu da mistura conta igual: deixar qualquer um passar punir.
+- Bônus por formação inteira: `FormationGroup` aninhada no `FormationSpawner`, só com os slots da formação principal (mistura fica fora). `Die`/`Escape` chamam `OnDeath`/`OnEscape`; `Revive` limpa o grupo. Bônus de `25 x multiplicador` no último morto (multiplicador de antes do kill final) + 30% de chance de Brasa cair ali.
+- Brasa (`itens/brasa`, 4 quadros gerados em `tools/sprites/itens.py`): 8 s de tiro triplo (Faíscas a ±12°). Drop: 30% ao completar formação; senão 4% no `Die` (Vela 7% antes).
+- HUD: altitude no topo centro (entre as chamas e os pontos), painel de pontos estreitado para `w-88`; recorde de altitude em `UltimaChamaAscensao.BestAlt` mostrado no HUD, no menu e no game over (caixa ALTITUDE no lugar de FORMAÇÃO).
+- Vitória: rampa de desaceleração nos últimos 60 m (`ramp` no `ScrollCamera.FixedUpdate`), câmera para em 1000 m; `FormationSpawner` para de criar em 940 m; farol 16x48 (`tiles.py`, `FarolBaseY` 516, `GlowOrder`, nasce quando `cam.Top > 514`). `Victory()`: salva os recordes, afugenta os Breus restantes (`Despawn`, sem recompensa) e limpa projéteis; tela "O FAROL REACENDEU" com pontos/altitude/recorde; Enter volta ao menu.
+- Validação em play mode via MCP (2026-12-07): console sem nenhuma entrada de erro na sessão. Testado de verdade: golpe e respawn na base, escape zerando o Calor (3 -> 0), Labareda limpando a tela, bônus de formação com aritmética fechada (45 = 20 dos kills + 25 do bônus, banner "FORMAÇÃO COMPLETA"), Brasa coletada com trio ativo, vitória em 1000 m (farol criado, câmera parada, Breus afugentados) e game over seguido de `Rebuild`.
 
 ### Fase 4: arte (cerca de 2 h)
 
