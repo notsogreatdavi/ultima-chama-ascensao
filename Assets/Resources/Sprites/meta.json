@@ -266,6 +266,11 @@
    "fps": 8
   },
   {
+   "key": "itens/brasa",
+   "frames": 4,
+   "fps": 8
+  },
+  {
    "key": "itens/faisca",
    "frames": 4,
    "fps": 16

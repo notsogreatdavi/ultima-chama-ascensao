@@ -22,7 +22,7 @@ from pixel import Canvas, COLORS, hexc
 FPS = {
     'idle': 8, 'run': 12, 'shoot': 14, 'dash': 20, 'hurt': 12, 'death': 10,
     'float': 8, 'lunge': 12, 'dissolve': 12,
-    'lumen': 8, 'vela': 8, 'faisca': 16, 'labareda': 18, 'impacto': 18, 'surgimento': 10, 'fumaca': 10,
+    'lumen': 8, 'vela': 8, 'brasa': 8, 'faisca': 16, 'labareda': 18, 'impacto': 18, 'surgimento': 10, 'fumaca': 10,
 }
 
 

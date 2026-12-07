@@ -239,6 +239,11 @@ public class GameManager : MonoBehaviour
             GUI.color = old;
         }
 
+        // Brasa ativa: contagem em cima do painel da Labareda.
+        if (player.Triple)
+            UiKit.Shadowed(new Rect(4 * u, h - 44 * u, 120 * u, 12 * u), "BRASA " + player.TripleLeft.ToString("0.0") + "s",
+                UiKit.Text(8, UiKit.Orange, TextAnchor.LowerLeft, true, true), UiKit.Ember);
+
         // Labareda (Q).
         var nova = new Rect(4 * u, h - 36 * u, 128 * u, 32 * u);
         UiKit.Box(nova, UiKit.Panel);

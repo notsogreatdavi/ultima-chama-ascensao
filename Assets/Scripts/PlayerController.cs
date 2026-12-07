@@ -37,6 +37,9 @@ public class PlayerController : MonoBehaviour
     public bool CanNova => Alive && Hp > 1 && novaTimer <= 0f;
     public float SoproPronto01 => 1f - Mathf.Clamp01(dashCdTimer / dashCooldown);
     public Vector3 Body => transform.position + BodyOffset;
+    // Brasa coletada: Faísca sai em trio enquanto durar.
+    public bool Triple => tripleTimer > 0f;
+    public float TripleLeft => tripleTimer;
 
     Rigidbody2D rb;
     SpriteRenderer sr;
@@ -46,6 +49,7 @@ public class PlayerController : MonoBehaviour
     Vector2 dashDir;
     Vector2 facing = Vector2.right;
     float fireTimer, dashTimer, dashCdTimer, novaTimer, invulnTimer;
+    float tripleTimer;
     float hurtFace, angryFace, happyFace, blinkTimer, shootAnim, squash;
     float nextBlink = 3f;
 
@@ -98,6 +102,7 @@ public class PlayerController : MonoBehaviour
         dashCdTimer -= dt;
         novaTimer -= dt;
         invulnTimer -= dt;
+        tripleTimer = Mathf.Max(0f, tripleTimer - dt);
         hurtFace -= dt;
         angryFace -= dt;
         happyFace -= dt;
@@ -114,14 +119,21 @@ public class PlayerController : MonoBehaviour
 
         if (playing)
         {
-            // Faísca sempre para cima, como num shmup vertical.
+            // Faísca sempre para cima, como num shmup vertical. Com a Brasa, um trio.
             if (Inp.Fire() && fireTimer <= 0f)
             {
                 fireTimer = fireRate;
                 shootAnim = 0.12f;
                 angryFace = 0.25f;
                 squash = 0.18f;
-                Projectile.Spawn(Body + Vector3.up * 0.5f, Vector2.up);
+                Vector3 at = Body + Vector3.up * 0.5f;
+                if (Triple)
+                {
+                    Projectile.Spawn(at, Vector2.up);
+                    Projectile.Spawn(at, Quaternion.Euler(0f, 0f, 12f) * Vector2.up);
+                    Projectile.Spawn(at, Quaternion.Euler(0f, 0f, -12f) * Vector2.up);
+                }
+                else Projectile.Spawn(at, Vector2.up);
             }
 
             // Sopro na direção do movimento; parado, sopra para cima.
@@ -239,6 +251,13 @@ public class PlayerController : MonoBehaviour
 
     public void Happy()
     {
+        happyFace = 0.6f;
+    }
+
+    // Brasa: tiro triplo por alguns segundos.
+    public void GrantTripleShot(float time)
+    {
+        tripleTimer = Mathf.Max(tripleTimer, time);
         happyFace = 0.6f;
     }
 

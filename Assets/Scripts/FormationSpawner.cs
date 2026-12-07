@@ -125,10 +125,12 @@ public class FormationSpawner : MonoBehaviour
         Fx.Play("itens/surgimento", new Vector3(x, cam.Top - 0.6f, 0f), 1f, true, Bootstrap.GlowOrder);
     }
 
-    // Formação inteira destruída: bônus sobre o multiplicador atual.
+    // Formação inteira destruída: bônus sobre o multiplicador atual e chance
+    // de Brasa cair no último Breu.
     internal void OnFormationComplete(Enemy last)
     {
         GameManager.Instance.OnFormationComplete(last.Body);
+        if (Random.value < 0.3f) Pickup.Spawn(Pickup.Kind.Brasa, last.Body + Vector3.up * 0.4f);
     }
 
     // Posição x de um slot da formação, presa ao corredor da linha em que nasce.

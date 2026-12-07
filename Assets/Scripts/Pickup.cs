@@ -3,10 +3,11 @@ using UnityEngine;
 // Itens coletáveis. Lumens somem rápido: o jogador arrisca se aproximar dos Breus para pegá-los.
 public class Pickup : MonoBehaviour
 {
-    public enum Kind { Lumen, Vela }
+    public enum Kind { Lumen, Vela, Brasa }
 
     const float LumenLifetime = 6f;
     const float VelaLifetime = 9f;
+    const float BrasaLifetime = 10f;
 
     Kind kind;
     float life, maxLife;
@@ -22,7 +23,8 @@ public class Pickup : MonoBehaviour
         SpriteFactory.UseUnlit(sr);
         // Acima da escuridão e dos efeitos: o item brilha no escuro.
         sr.sortingOrder = Fx.Order + 10;
-        go.AddComponent<SpriteAnimator>().Play(kind == Kind.Lumen ? "itens/lumen" : "itens/vela");
+        string clip = kind == Kind.Lumen ? "itens/lumen" : kind == Kind.Vela ? "itens/vela" : "itens/brasa";
+        go.AddComponent<SpriteAnimator>().Play(clip);
 
         var col = go.AddComponent<CircleCollider2D>();
         col.isTrigger = true;
@@ -30,14 +32,16 @@ public class Pickup : MonoBehaviour
 
         if (kind == Kind.Lumen)
             LightRig.AddGlow(go.transform, new Color(0.25f, 0.9f, 1f), 1.4f, 0.6f);
-        else
+        else if (kind == Kind.Vela)
             LightRig.AddGlow(go.transform, new Color(1f, 0.7f, 0.35f), 2f, 0.8f);
+        else
+            LightRig.AddGlow(go.transform, new Color(1f, 0.5f, 0.2f), 1.8f, 0.7f);
 
         var p = go.AddComponent<Pickup>();
         p.kind = kind;
         p.sr = sr;
         p.basePos = pos;
-        p.maxLife = kind == Kind.Lumen ? LumenLifetime : VelaLifetime;
+        p.maxLife = kind == Kind.Lumen ? LumenLifetime : kind == Kind.Vela ? VelaLifetime : BrasaLifetime;
     }
 
     void Update()
@@ -64,10 +68,15 @@ public class Pickup : MonoBehaviour
             player.Happy();
             Fx.Play("itens/impacto", transform.position);
         }
-        else
+        else if (kind == Kind.Vela)
         {
             player.Heal();
             GameManager.Instance.Banner("+1 CHAMA");
+        }
+        else
+        {
+            player.GrantTripleShot(8f);
+            GameManager.Instance.Banner("BRASA! TIRO TRIPLO");
         }
         Destroy(gameObject);
     }

@@ -255,9 +255,10 @@ public abstract class Enemy : MonoBehaviour
         ScrollCamera.Instance?.Shake(0.08f);
         GameManager.Instance.OnEnemyKilled(scoreValue);
 
-        // Recompensa: Lumen sempre, Vela às vezes.
+        // Recompensa: Lumen sempre, Vela às vezes, Brasa raramente.
         Pickup.Spawn(Pickup.Kind.Lumen, Body);
         if (Random.value < 0.07f) Pickup.Spawn(Pickup.Kind.Vela, Body + new Vector3(0.6f, 0.3f, 0f));
+        else if (Random.value < 0.04f) Pickup.Spawn(Pickup.Kind.Brasa, Body + new Vector3(-0.6f, 0.3f, 0f));
 
         StartCoroutine(Dissolve(key));
     }

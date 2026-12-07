@@ -151,10 +151,42 @@ def fumaca():
     return frames
 
 
+def brasa():
+    """Carvão incandescente: pickup do tiro triplo."""
+    frames = []
+    for i in range(4):
+        c = Canvas(16, 16)
+        shadow(c, 8, 14, 3)
+        mask = set()
+        for y in range(6, 13):
+            for x in range(3, 13):
+                dx, dy = (x + 0.5 - 8) / 4.6, (y + 0.5 - 9) / 3.4
+                if dx * dx + dy * dy <= 1 + noise(x, y) * 0.18:
+                    mask.add((x, y))
+        for (x, y) in mask:
+            c.set(x, y, 'amb4' if x + y < 19 else 'amb3')
+        outline(c, mask, lambda x, y: 'amb1')
+        # Fissuras incandescentes: pulsam entre os quadros.
+        cracks = [(6, 8, 3), (9, 10, 2), (5, 11, 2), (10, 7, 2)]
+        for k, (x, y, n) in enumerate(cracks):
+            if (i + k) % 4 < 2:
+                for s in range(n):
+                    c.set(x + s, y, 'f4' if s == n - 1 else 'f3')
+        # Fagulhas soltas subindo.
+        sparks = [(6, 4, 0), (11, 5, 1), (8, 3, 2), (13, 6, 3)]
+        for k, (x, y, ph) in enumerate(sparks):
+            if (i + ph) % 4 < 2:
+                c.set(x, y - (i % 2), 'f5')
+                c.set(x + 1, y + 1 - (i % 2), (255, 166, 48, 140))
+        frames.append(c)
+    return frames
+
+
 def build():
     return {
         'lumen': lumen(),
         'vela': vela(),
+        'brasa': brasa(),
         'faisca': faisca(),
         'labareda': labareda(),
         'impacto': impacto(),
