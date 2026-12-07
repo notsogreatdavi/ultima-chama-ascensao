@@ -30,6 +30,8 @@ CLAUDE.md
 .mcp.json
 notas/
 NOTAS.md
+Assets/Screenshots/
+Assets/Screenshots.meta
 
 # Python
 __pycache__/
