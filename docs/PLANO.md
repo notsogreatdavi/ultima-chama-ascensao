@@ -109,10 +109,10 @@ Notas da fase 2:
 - [x] Brasa; Breu que escapa zera o Calor; bônus por formação inteira
 - [x] HUD com altitude e chamas; recorde de altitude
 - [x] Fim da fase no farol, com tela de vitória
-- [ ] Criar o repositório no GitHub, build WebGL, publicar na `gh-pages`
+- [x] Criar o repositório no GitHub, build WebGL, publicar na `gh-pages`
 - [ ] Testar tremido (jitter) da câmera na build WebGL, não no editor
 
-Critério: link público jogável.
+Critério: link público jogável. Cumprido em 2026-12-07: repo `github.com/notsogreatdavi/ultima-chama-ascensao` (branch `main` com o projeto, branch `gh-pages` com a build) e jogo em `notsogreatdavi.github.io/ultima-chama-ascensao`.
 
 Notas da fase 3:
 
