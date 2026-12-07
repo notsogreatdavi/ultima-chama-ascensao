@@ -28,7 +28,7 @@ public class FormationSpawner : MonoBehaviour
         while (player.Alive)
         {
             yield return SpawnFormation();
-            yield return new WaitForSeconds(Mathf.Lerp(4.4f, 2.2f, Difficulty));
+            yield return new WaitForSeconds(Mathf.Lerp(3.8f, 1.8f, Difficulty));
         }
     }
 
@@ -39,10 +39,10 @@ public class FormationSpawner : MonoBehaviour
         var cam = ScrollCamera.Instance;
         if (cam == null) yield break;
 
-        int size = Mathf.RoundToInt(Mathf.Lerp(3f, 7f, t));
-        float fall = Mathf.Lerp(1.6f, 2.6f, t);
-        float amp = Mathf.Lerp(0.8f, 1.4f, t);
-        float freq = Mathf.Lerp(1.2f, 1.9f, t);
+        int size = Mathf.RoundToInt(Mathf.Lerp(4f, 8f, t));
+        float fall = Mathf.Lerp(1.8f, 3f, t);
+        float amp = Mathf.Lerp(0.9f, 1.5f, t);
+        float freq = Mathf.Lerp(1.3f, 2.1f, t);
         float phase = Random.value * Mathf.PI * 2f;
 
         // Padrões: linha, V (ponta na frente) e coluna dupla.
@@ -78,20 +78,20 @@ public class FormationSpawner : MonoBehaviour
         }
 
         // Mistura de tipos conforme a altitude (cada um com seu aviso).
-        if (cam.Altitude > 80f && Random.value < Mathf.Lerp(0.15f, 0.45f, t))
+        if (cam.Altitude > 60f && Random.value < Mathf.Lerp(0.2f, 0.55f, t))
         {
             int hunters = t > 0.6f && Random.value < 0.4f ? 2 : 1;
             for (int i = 0; i < hunters; i++)
                 yield return WarnedSpawn<FlankerEnemy>(Random.Range(cam.Left + 2.5f, cam.Right - 2.5f), cam.Top + 0.8f, fall, 1);
         }
 
-        if (cam.Altitude > 120f && Random.value < Mathf.Lerp(0.12f, 0.35f, t))
+        if (cam.Altitude > 100f && Random.value < Mathf.Lerp(0.15f, 0.4f, t))
         {
             yield return WarnedSpawn<ShooterEnemy>(Random.Range(cam.Left + 2.5f, cam.Right - 2.5f), cam.Top + 0.8f, fall, 2,
-                e => e.fireInterval = Mathf.Lerp(1.6f, 0.9f, t));
+                e => e.fireInterval = Mathf.Lerp(1.4f, 0.8f, t));
         }
 
-        if (cam.Altitude > 250f && Random.value < Mathf.Lerp(0.1f, 0.25f, t))
+        if (cam.Altitude > 200f && Random.value < Mathf.Lerp(0.15f, 0.3f, t))
         {
             yield return WarnedSpawn<BruteEnemy>(Random.Range(cam.Left + 3f, cam.Right - 3f), cam.Top + 1.2f,
                 Mathf.Lerp(0.9f, 1.3f, t), 4);
