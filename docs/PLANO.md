@@ -82,15 +82,25 @@ Notas da fase 1 (valem para as próximas):
 
 ### Fase 2: cenário e inimigos (cerca de 3 h)
 
-- [ ] `TowerBuilder` substitui `ArenaBuilder`: um Tilemap só, com `TilemapCollider2D` usado por `CompositeCollider2D`. Linhas geradas à frente da câmera e apagadas atrás com `SetTile(null)`. Nunca destruir e recriar colliders
-- [ ] Paredes laterais de 2 tiles; estreitamentos deixam no mínimo 6 tiles livres (Pavio tem 2 de largura)
-- [ ] Breu comum: desce em senoide, em formação
-- [ ] Caçadora: para, prevê a posição de Pavio e mergulha
-- [ ] Atirador (novo): para perto do topo e atira mirando com previsão
-- [ ] Brutamontes: tanque lento
-- [ ] `FormationSpawner` substitui `WaveSpawner`: `ObjectPool`, dificuldade por altitude (velocidade do scroll, tamanho da formação, cadência de tiro, mistura de tipos)
+- [x] `TowerBuilder` substitui `ArenaBuilder`: um Tilemap só, com `TilemapCollider2D` usado por `CompositeCollider2D`. Linhas geradas à frente da câmera e apagadas atrás com `SetTile(null)`. Nunca destruir e recriar colliders
+- [x] Paredes laterais de 2 tiles; estreitamentos deixam no mínimo 6 tiles livres (Pavio tem 2 de largura)
+- [x] Breu comum: desce em senoide, em formação
+- [x] Caçadora: para, prevê a posição de Pavio e mergulha
+- [x] Atirador (novo): para perto do topo e atira mirando com previsão
+- [x] Brutamontes: tanque lento
+- [x] `FormationSpawner` substitui `WaveSpawner`: `ObjectPool`, dificuldade por altitude (velocidade do scroll, tamanho da formação, cadência de tiro, mistura de tipos)
 
-Critério: aos 600 m o jogo está claramente mais difícil que aos 100 m.
+Critério: aos 600 m o jogo está claramente mais difícil que aos 100 m. Cumprido em 2026-12-07 (validado no Editor com o MCP do Unity: console sem nenhuma entrada de erro na sessão inteira de jogo; aprovado pelo Davi).
+
+Notas da fase 2:
+
+- Camadas `Pavio` (6) e `Breu` (7) no `TagManager.asset`; `Physics2D.IgnoreLayerCollision` uma vez no `Bootstrap.Build`; o `IgnoreCollision` por par saiu do `Enemy.Create`. Faísca e projétil inimigo ficam em Default, então continuam colidindo com ambos.
+- Pool: fila por tipo exato no `FormationSpawner` (morre com o Root no Rebuild, sem estática suja). `Enemy.Revive` teleporta com `interpolation = None` -> `rb.position` -> `Interpolate` para não deixar rastro; `Die` devolve após a dissolução (coroutine com tempo escalado, respeita HitStop); `Escape` devolve direto e o `OnDisable` tira de `All`. O contrato de reset das subclasses é o `ResetState()` virtual (estágios, timers, `playerRb`, cor do Atirador).
+- `TowerBuilder`: geração e apagamento por linha inteira no `Update` (10 linhas à frente, 6 atrás), uma linha por vez enquanto a câmera anda, então o custo do collider é amortizado. Bandas de 24 linhas com semente fixa: layout igual entre as partidas, estreitamentos simétricos de 3 ou 4 tiles por lado (sempre 7 livres) mais frequentes e profundos com a altitude; banda 0 limpa para o respawn. `CorridorAt(y, raio)` devolve os limites livres para as formações se comprimirem em vez de esbarrar.
+- Breu comum: senoide na `Velocity` (alvo x = centro + offset da formação + sway, clampado ao corredor; vx = erro do alvo * 5 + derivada da senoide * 0,5). `Time.time` é o relógio: congela na pausa e no HitStop junto com o resto.
+- Caçadora: estágios Enter (desce até 4,2 u acima de Pavio, sem passar do topo), Aim (paira subindo com a câmera, windup de 0,75 s), Dive (8 u/s na direção prevista, previsão 0,6; depois sai por baixo e o pool recolhe).
+- Dificuldade t = altitude/600: formação 4 -> 8 Breus, intervalo 3,8 -> 1,8 s, queda 1,8 -> 3,0 u/s, sway 0,9 -> 1,5. Mistura com gates: Caçadora >60 m (chance 0,20 -> 0,55), Atirador >100 m (fireInterval 1,4 -> 0,8 s), Brutamontes >200 m (hp 4). Valores elevados após playtest no mesmo dia (commit de ajuste à parte).
+- Game view do Editor precisa do aspect customizado 240x320 (reiniciar o Editor volta para Free Aspect e o menu/câmera parecem quebrados; a build WebGL é fixa 720x960 e não sofre).
 
 ### Fase 3: morte, recompensas e primeiro WebGL (cerca de 2 h)
 
