@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Projétil dos Breus. Brilha acima da escuridão para o jogador ver de longe.
@@ -7,7 +8,23 @@ public class EnemyProjectile : MonoBehaviour
     public const float Speed = 5f;
     static readonly Color Tint = new Color(0.75f, 0.45f, 1f);
 
+    // Todos os projéteis vivos: a Labareda e o reacender de Pavio limpam a tela.
+    public static readonly List<EnemyProjectile> All = new List<EnemyProjectile>();
+
     bool done;
+
+    void OnEnable() { All.Add(this); }
+    void OnDisable() { All.Remove(this); }
+
+    // Explode todos os projéteis da tela (Labareda e reacender de Pavio).
+    public static void ClearAll()
+    {
+        for (int i = All.Count - 1; i >= 0; i--)
+        {
+            var p = All[i];
+            if (p != null && !p.done) p.Explode();
+        }
+    }
 
     public static void Spawn(Vector3 pos, Vector2 dir)
     {

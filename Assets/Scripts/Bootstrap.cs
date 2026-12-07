@@ -40,6 +40,7 @@ public static class Bootstrap
         Physics2D.gravity = Vector2.zero;
         Physics2D.queriesStartInColliders = false;
         Enemy.All.Clear();
+        EnemyProjectile.All.Clear();
 
         // Pavio e Breu se atravessam: o contato dá dano por distância, não por colisão.
         int pavio = LayerMask.NameToLayer("Pavio");
