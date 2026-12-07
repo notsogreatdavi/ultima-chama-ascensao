@@ -123,14 +123,15 @@ Notas da fase 3:
 - Bônus por formação inteira: `FormationGroup` aninhada no `FormationSpawner`, só com os slots da formação principal (mistura fica fora). `Die`/`Escape` chamam `OnDeath`/`OnEscape`; `Revive` limpa o grupo. Bônus de `25 x multiplicador` no último morto (multiplicador de antes do kill final) + 30% de chance de Brasa cair ali.
 - Brasa (`itens/brasa`, 4 quadros gerados em `tools/sprites/itens.py`): 8 s de tiro triplo (Faíscas a ±12°). Drop: 30% ao completar formação; senão 4% no `Die` (Vela 7% antes).
 - HUD: altitude no topo centro (entre as chamas e os pontos), painel de pontos estreitado para `w-88`; recorde de altitude em `UltimaChamaAscensao.BestAlt` mostrado no HUD, no menu e no game over (caixa ALTITUDE no lugar de FORMAÇÃO).
-- Vitória: rampa de desaceleração nos últimos 60 m (`ramp` no `ScrollCamera.FixedUpdate`), câmera para em 1000 m; `FormationSpawner` para de criar em 940 m; farol 16x48 (`tiles.py`, `FarolBaseY` 516, `GlowOrder`, nasce quando `cam.Top > 514`). `Victory()`: salva os recordes, afugenta os Breus restantes (`Despawn`, sem recompensa) e limpa projéteis; tela "O FAROL REACENDEU" com pontos/altitude/recorde; Enter volta ao menu.
+- Vitória: desaceleração linear nos últimos 40 m (piso de 30% da velocidade) com corte duro em 1000 m no `ScrollCamera.FixedUpdate`; câmera para em 1000 m exatos; `FormationSpawner` para de criar em 940 m; farol 16x48 (`tiles.py`, `FarolBaseY` 516, `GlowOrder`, nasce quando `cam.Top > 514`). `Victory()`: salva os recordes, afugenta os Breus restantes (`Despawn`, sem recompensa) e limpa projéteis; tela "O FAROL REACENDEU" com pontos/altitude/recorde; Enter volta ao menu.
+- Rampa de vitória, lição da revisão: a primeira versão proporcional à distância restante (`1 - (alt-940)/60`) nunca alcançava 1000 m, porque o passo por frame caía abaixo da precisão float32 perto do alvo (estagnava em 999,98 m). Corrigida com piso de velocidade + corte duro; validada por simulação float32 e por play mode em batchmode (vitória em 18,1 s saindo de 940 m, altitude 1000,00 exata, sem erros).
 - Validação em play mode via MCP (2026-12-07): console sem nenhuma entrada de erro na sessão. Testado de verdade: golpe e respawn na base, escape zerando o Calor (3 -> 0), Labareda limpando a tela, bônus de formação com aritmética fechada (45 = 20 dos kills + 25 do bônus, banner "FORMAÇÃO COMPLETA"), Brasa coletada com trio ativo, vitória em 1000 m (farol criado, câmera parada, Breus afugentados) e game over seguido de `Rebuild`.
 
 ### Fase 4: arte (cerca de 2 h)
 
 - [ ] `tools/sprites`: tiles da torre (parede, fundo, estreitamento)
 - [ ] Atirador: flutuar, atirar, dano, dissolver e olhos
-- [ ] Projétil inimigo, Brasa, farol
+- [ ] Projétil inimigo com arte própria (hoje é a Faísca roxa); Brasa e farol têm arte básica da fase 3, refinar
 - [ ] Pavio voando, se as animações atuais não servirem
 - [ ] Regerar com `python3 tools/sprites/build_sprites.py --unity Assets/Resources/Sprites`
 
