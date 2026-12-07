@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 // Pavio, a chaminha: move, solta Faísca, dá Sopro (dash) e Labareda (custa vida).
@@ -12,7 +13,11 @@ public class PlayerController : MonoBehaviour
     public float dashTime = 0.15f;
     public float dashCooldown = 0.8f;
     public float novaCooldown = 3f;
-    public float invulnTime = 1.1f;
+    // Invulnerabilidade piscando ao reacender: o jogador precisa de tempo para
+    // se orientar com os Breus já em cima da base da tela.
+    public float respawnInvulnTime = 2.5f;
+    // Tempo apagado antes de reacender.
+    public const float RespawnDelay = 1f;
 
     // Centro do corpo da chama em relação ao pivô do sprite.
     public static readonly Vector3 BodyOffset = new Vector3(0f, -0.3f, 0f);
@@ -26,6 +31,8 @@ public class PlayerController : MonoBehaviour
 
     public int Hp { get; private set; } = MaxHp;
     public bool Alive => Hp > 0;
+    // true entre o golpe e o reacender: apagado, sem controle e sem colisão.
+    public bool Down { get; private set; }
     public float NovaCooldownLeft => novaTimer;
     public bool CanNova => Alive && Hp > 1 && novaTimer <= 0f;
     public float SoproPronto01 => 1f - Mathf.Clamp01(dashCdTimer / dashCooldown);
@@ -80,7 +87,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (!Alive) return;
+        if (!Alive || Down) return;
 
         var gm = GameManager.Instance;
         bool playing = gm != null && gm.State == GameState.Playing;
@@ -171,7 +178,7 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (!Alive)
+        if (!Alive || Down)
         {
             rb.SetVelocity(Vector2.zero);
             return;
@@ -235,36 +242,63 @@ public class PlayerController : MonoBehaviour
         happyFace = 0.6f;
     }
 
-    // Golpe de Breu (contato) ou de projétil. Devolve false se Pavio estava invulnerável.
+    // Golpe de Breu (contato) ou de projétil. O golpe apaga Pavio (a regra do 1942:
+    // ao ser atingido, morre), limpa os projéteis inimigos e reacende na base da
+    // tela. Devolve false se Pavio estava invulnerável.
     public bool TakeHit()
     {
-        if (!Alive || invulnTimer > 0f || dashTimer > 0f) return false;
+        if (!Alive || Down || invulnTimer > 0f || dashTimer > 0f) return false;
         if (GameManager.Instance.State != GameState.Playing) return false;
 
         Hp--;
-        invulnTimer = invulnTime;
         hurtFace = 0.3f;
         ScrollCamera.Instance?.Shake(0.35f);
         Fx.Play("itens/impacto", Body, 2f);
 
-        // Empurra os Breus próximos para dar espaço de fuga.
-        foreach (var e in Enemy.All)
-        {
-            Vector2 away = e.transform.position - Body;
-            if (away.magnitude < 2.5f) e.Knockback(away.normalized * 8f);
-        }
+        // Apaga: sem controle e sem colisão enquanto a animação de morte roda.
+        Down = true;
+        GetComponent<Collider2D>().enabled = false;
+        sr.enabled = true;
+        transform.localScale = Vector3.one;
+        anim.Play("pavio/death", false, true);
+        Fx.Play("itens/fumaca", Body + Vector3.up * 0.5f, 1.5f, false);
+
+        // A tela limpa os tiros: Pavio volta com espaço para respirar.
+        EnemyProjectile.ClearAll();
 
         GameManager.Instance.OnPlayerHit();
 
-        if (Hp <= 0)
-        {
-            sr.enabled = true;
-            transform.localScale = Vector3.one;
-            GetComponent<Collider2D>().enabled = false;
-            anim.Play("pavio/death", false, true);
-            Fx.Play("itens/fumaca", Body + Vector3.up * 0.5f, 1.5f, false);
-            GameManager.Instance.OnPlayerDied();
-        }
+        if (Hp <= 0) GameManager.Instance.OnPlayerDied();
+        else StartCoroutine(Respawn());
         return true;
+    }
+
+    // Reacender: Pavio volta como chama na base da tela, piscando invulnerável.
+    IEnumerator Respawn()
+    {
+        yield return new WaitForSeconds(RespawnDelay);
+
+        Down = false;
+        var cam = ScrollCamera.Instance;
+        Vector2 pos = transform.position;
+        if (cam != null)
+        {
+            pos.y = cam.Bottom + MarginBottom;
+            var corridor = TowerBuilder.CorridorAt(pos.y, MarginX);
+            pos.x = Mathf.Clamp(pos.x, corridor.x, corridor.y);
+        }
+
+        // Teleporte sem rastro da interpolação (mesma técnica do Enemy.Revive).
+        rb.interpolation = RigidbodyInterpolation2D.None;
+        rb.position = pos;
+        transform.position = pos;
+        rb.SetVelocity(Vector2.zero);
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+
+        GetComponent<Collider2D>().enabled = true;
+        invulnTimer = respawnInvulnTime;
+        happyFace = 0.4f;
+        Fx.Play("itens/impacto", Body, 1.2f);
+        GameManager.Instance.Banner("CHAMA REACENDIDA");
     }
 }

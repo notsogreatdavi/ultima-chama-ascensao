@@ -20,7 +20,8 @@ public class Darkness : MonoBehaviour
         if (player == null) return;
         transform.position = player.Body;
 
-        float lifeRatio = player.Alive ? (float)player.Hp / PlayerController.MaxHp : 0.35f;
+        // Apagado (esperando reacender), a escuridão quase engole: o golpe dói.
+        float lifeRatio = player.Down ? 0.12f : player.Alive ? (float)player.Hp / PlayerController.MaxHp : 0.35f;
         float flicker = 1f + Mathf.Sin(Time.time * 11f) * 0.012f + Mathf.Sin(Time.time * 23f) * 0.008f;
         float target = Mathf.Lerp(0.55f, 1f, lifeRatio) * flicker;
         float s = Mathf.Lerp(transform.localScale.x, target, 1f - Mathf.Exp(-6f * Time.deltaTime));

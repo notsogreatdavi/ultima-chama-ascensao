@@ -158,7 +158,7 @@ public abstract class Enemy : MonoBehaviour
         }
 
         // Contato com Pavio, pelas posições desenhadas (o que se vê é o que acerta).
-        if (player != null && player.Alive && Playing)
+        if (player != null && player.Alive && !player.Down && Playing)
         {
             float r = BodyRadius * 0.8f + PlayerController.HitRadius * 0.8f;
             if (((Vector2)(player.Body - Body)).sqrMagnitude < r * r) player.TakeHit();
