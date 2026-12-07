@@ -130,9 +130,21 @@ public class GameManager : MonoBehaviour
 
     public void OnPlayerHit()
     {
+        ResetCombo();
+        Flash(new Color(1f, 0.1f, 0.1f));
+    }
+
+    // Breu que escapou por baixo da tela: o Calor zera, punir deixar passar.
+    public void OnEnemyEscaped()
+    {
+        if (State != GameState.Playing) return;
+        ResetCombo();
+    }
+
+    void ResetCombo()
+    {
         if (Combo >= 5) Banner("CALOR PERDIDO");
         Combo = 0;
-        Flash(new Color(1f, 0.1f, 0.1f));
     }
 
     public void OnNova(int killed)

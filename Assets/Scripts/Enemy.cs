@@ -189,13 +189,14 @@ public abstract class Enemy : MonoBehaviour
         return dir * speed * boost;
     }
 
-    // Saiu por baixo da tela sem morrer: volta ao pool sem recompensa.
-    // (O OnDisable tira o Breu de All quando o objeto desativa.)
+    // Saiu por baixo da tela sem morrer: volta ao pool sem recompensa e o
+    // jogador perde o Calor. (O OnDisable tira o Breu de All quando o objeto desativa.)
     void Escape()
     {
         dead = true;
         group?.OnEscape();
         group = null;
+        GameManager.Instance.OnEnemyEscaped();
         if (owner != null) owner.Return(this);
         else Destroy(gameObject);
     }
